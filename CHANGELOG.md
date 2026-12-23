@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Highlighting: double-quoted strings are colored as strings in Dark Modern and Light Modern themes; variables (`$name`, `${name}`) and command substitutions (`[...]`) inside strings keep their own colors.
+- Highlighting: SQL WHERE-clause operators (`AND`, `OR`, `NOT`, `IN`, `LIKE`, `GLOB`, `BETWEEN`, `ISNULL`, `NOTNULL`, `=`, `<>`, …) are now colored blue in Dark Modern and Light Modern themes; `ISNULL` and `NOTNULL` added as recognized operators.
 - Highlighting: `for` loop second argument (`{condition}`) is now recognized as an expression context, so operators inside it are colored blue.
 - Highlighting: expression operators inside `expr`/`if`/`elseif`/`while` braces are now colored blue in Dark Modern and Light Modern themes; word operators (`eq`, `ne`, `in`, `ni`, `lt`, `gt`, `le`, `ge`) use the `keyword.operator.wordlike` scope and symbol operators (`==`, `!=`, `<`, `>`, `<=`, `>=`, `&&`, `||`, arithmetic, bitwise) use the `keyword.operator.expression` scope, both of which VS Code's built-in themes render in blue.
 - Highlighting: `expr`/`if`/`elseif`/`while` expression braces now activate expression context even when separated from the keyword by a tab or multiple spaces, so word operators (`eq`, `ne`, `in`, `ni`) and symbol operators are highlighted correctly in those cases.

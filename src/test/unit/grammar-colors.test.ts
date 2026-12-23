@@ -204,6 +204,64 @@ suite('Grammar colour verification', function () {
           'ne in for condition with ${n} init should be blue');
       });
 
+      // SQL operator coloring — operators inside db eval {...} must be colored blue,
+      // not grey (the plain keyword.operator color).
+      test('SQL word operator "AND" in WHERE clause is blue', function () {
+        assert.strictEqual(colorOf('db eval {SELECT * FROM t WHERE a AND b}', 'AND'), blue,
+          'AND should be blue (keyword.operator.wordlike.sql)');
+      });
+
+      test('SQL word operator "OR" in WHERE clause is blue', function () {
+        assert.strictEqual(colorOf('db eval {SELECT * FROM t WHERE a OR b}', 'OR'), blue,
+          'OR should be blue (keyword.operator.wordlike.sql)');
+      });
+
+      test('SQL word operator "NOT" in WHERE clause is blue', function () {
+        assert.strictEqual(colorOf('db eval {SELECT * FROM t WHERE NOT x}', 'NOT'), blue,
+          'NOT should be blue (keyword.operator.wordlike.sql)');
+      });
+
+      test('SQL word operator "IN" in WHERE clause is blue', function () {
+        assert.strictEqual(colorOf('db eval {SELECT * FROM t WHERE x IN (1,2)}', 'IN'), blue,
+          'IN should be blue (keyword.operator.wordlike.sql)');
+      });
+
+      test('SQL word operator "LIKE" in WHERE clause is blue', function () {
+        assert.strictEqual(colorOf('db eval {SELECT * FROM t WHERE x LIKE \'%a%\'}', 'LIKE'), blue,
+          'LIKE should be blue (keyword.operator.wordlike.sql)');
+      });
+
+      test('SQL word operator "BETWEEN" in WHERE clause is blue', function () {
+        assert.strictEqual(colorOf('db eval {SELECT * FROM t WHERE x BETWEEN 1 AND 10}', 'BETWEEN'), blue,
+          'BETWEEN should be blue (keyword.operator.wordlike.sql)');
+      });
+
+      test('SQL word operator "ISNULL" in WHERE clause is blue', function () {
+        assert.strictEqual(colorOf('db eval {SELECT * FROM t WHERE x ISNULL}', 'ISNULL'), blue,
+          'ISNULL should be blue (keyword.operator.wordlike.sql)');
+      });
+
+      test('SQL word operator "NOTNULL" in WHERE clause is blue', function () {
+        assert.strictEqual(colorOf('db eval {SELECT * FROM t WHERE x NOTNULL}', 'NOTNULL'), blue,
+          'NOTNULL should be blue (keyword.operator.wordlike.sql)');
+      });
+
+      test('SQL symbol operator "=" in WHERE clause is blue', function () {
+        assert.strictEqual(colorOf('db eval {SELECT * FROM t WHERE x = 1}', '='), blue,
+          '= should be blue (keyword.operator.expression.sql)');
+      });
+
+      test('SQL symbol operator "<>" in WHERE clause is blue', function () {
+        assert.strictEqual(colorOf('db eval {SELECT * FROM t WHERE x <> 1}', '<>'), blue,
+          '<> should be blue (keyword.operator.expression.sql)');
+      });
+
+      test('"AND" SQL operator is not grey', function () {
+        const grey = themeName === 'Dark Modern' ? '#d4d4d4' : '#000000';
+        assert.notStrictEqual(colorOf('db eval {SELECT * FROM t WHERE a AND b}', 'AND'), grey,
+          'AND must not fall back to plain keyword.operator color');
+      });
+
       // String coloring — note: vscode-textmate merges adjacent tokens with the same color,
       // so the opening " and string text may appear as one token (e.g. '"hello world"').
       // We use a helper that finds ANY token whose text contains the target substring.

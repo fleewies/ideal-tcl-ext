@@ -10,7 +10,7 @@ db eval {SELECT id, name FROM users WHERE id = $id AND age > :age}
 #        ^^^^^^ meta.embedded.block.sql keyword.other.sql
 #                                              ^ punctuation.definition.variable.tcl
 #                                               ^^ variable.tcl
-#                                                  ^^^ keyword.operator.logical.sql
+#                                                  ^^^ keyword.operator.wordlike.sql
 #                                                            ^ punctuation.definition.variable.sql
 #                                                             ^^^ variable.parameter.bind.sql
 #                                                                ^ punctuation.section.embedded.end.tcl
@@ -43,7 +43,12 @@ $mDb onecolumn "SELECT count(*) FROM t WHERE name = '$name' AND id=[getId]"
 set n [$::app::db exists {SELECT 1 FROM t WHERE x IS NULL}]
 #       ^^^^^^^^^ variable.sqlite-handle.tcl
 #                 ^^^^^^ support.function.sqlite.tcl
+#                                                 ^^ keyword.operator.wordlike.sql
 #                                                    ^^^^ constant.language.sql
+
+db eval {SELECT * FROM t WHERE x ISNULL AND y NOTNULL}
+#                                ^^^^^^ keyword.operator.wordlike.sql
+#                                             ^^^^^^^ keyword.operator.wordlike.sql
 
 db eval -withoutnulls {SELECT * FROM t} row { puts $row(*) }
 #       ^^^^^^^^^^^^^ variable.parameter.option.tcl
