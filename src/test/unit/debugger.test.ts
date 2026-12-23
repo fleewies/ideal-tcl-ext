@@ -1750,3 +1750,218 @@ suite('Tcl debugger (real wish)', function () {
     }
   });
 });
+
+/**
+ * Breakpoints in TclOO code. The lines are marked `;# BP <name>` in the
+ * fixtures: each test sets one breakpoint, alone (another one in the file
+ * may turn on the global trace and hide a miss), and expects a stop on it.
+ */
+suite('Tcl debugger: breakpoints in TclOO classes (real tclsh)', function () {
+  this.timeout(30000);
+  const tclsh = resolveInterpreter('tclsh', { configured: process.env.TCLSH });
+  let client: Client;
+
+  setup(function () {
+    if (!tclsh) {
+      this.skip();
+    }
+    client = new Client();
+  });
+
+  teardown(async () => {
+    if (client) {
+      await client.request('disconnect', {}).catch(() => undefined);
+      client.session.dispose();
+    }
+  });
+
+  const marks = (file: string): Map<string, number> => {
+    const found = new Map<string, number>();
+    fs.readFileSync(file, 'utf8').split(/\r?\n/).forEach((l, i) => {
+      const m = /;# BP (\w+)/.exec(l);
+      if (m) {
+        found.set(m[1], i + 1);
+      }
+    });
+    return found;
+  };
+
+  /** Reason of the next stop, or how the program ended without one. */
+  const nextStop = (): Promise<string> => Promise.race([
+    client.event<DebugProtocol.StoppedEvent>('stopped').then((e) => e.body.reason),
+    client.event('terminated').then(() =>
+      `ended without stopping, exit code ${client.exitCode()} ${client.output('stderr').split('\n')[0]}`.trim()),
+  ]);
+
+  const expectTop = async (file: string, line: number): Promise<void> => {
+    const top = (await client.top())[0];
+    assert.strictEqual(`${path.basename(top.source!.path!)}:${top.line}`, `${path.basename(file)}:${line}`);
+  };
+
+  /** Runs `program` with one breakpoint on the marked line of `file`: it must stop there. */
+  const expectStop = async (program: string, file: string, mark: string, args: string[] = []): Promise<void> => {
+    const line = marks(file).get(mark);
+    assert.ok(line, `no mark ${mark}`);
+    const stop = nextStop();
+    await client.start({ program, interpreterPath: tclsh, args }, { [file]: [{ line }] });
+    assert.strictEqual(await stop, 'breakpoint');
+    await expectTop(file, line);
+  };
+
+  const forms: [string, string][] = [
+    ['constructor', 'a constructor'],
+    ['destructor', 'a destructor'],
+    ['method', 'a method called on an object of a subclass'],
+    ['next', 'a superclass method reached by next'],
+    ['my', 'a private method called with my'],
+    ['unknown', 'the unknown method'],
+    ['filter', 'a filter method'],
+    ['mixin', 'a mixin method'],
+    ['filtered', 'a method of a class with a filter and a mixin'],
+    ['filterlast', 'a method of a class whose filter is declared after its methods'],
+    ['define', 'a method added by oo::define (one command)'],
+    ['definescript', 'a method added by oo::define (script)'],
+    ['self', 'a class method (self method)'],
+    ['objdefine', 'a method added by oo::objdefine (one command)'],
+    ['objdefinescript', 'a method added by oo::objdefine (script)'],
+    ['renamemethod', 'a method renamed by renamemethod'],
+    ['copy', 'a method of a class copied by oo::copy'],
+    ['namespace', 'a method of a class created in namespace eval'],
+    ['inproc', 'a method of a class created in a proc'],
+  ];
+  for (const [mark, what] of forms) {
+    test(`breakpoint in ${what}`, () => expectStop(fixture('oobp/forms.tcl'), fixture('oobp/forms.tcl'), mark));
+  }
+
+  const more: [string, string][] = [
+    ['same', 'a constructor with the same text as another'],
+    ['nested', 'an if block of a constructor, after a continued line'],
+    ['procconstructor', 'a constructor of a class created in a proc'],
+    ['procself', 'a class method of a class created in a proc'],
+    ['procobjdefine', 'a method of an object defined in a proc'],
+    ['twin', 'a method with the name of a forwarded method'],
+  ];
+  for (const [mark, what] of more) {
+    test(`breakpoint in ${what}`, () => expectStop(fixture('oobp/more.tcl'), fixture('oobp/more.tcl'), mark));
+  }
+
+  test('constructor: Step Over, Step Into, Step Out, call stack', async () => {
+    const file = fixture('oobp/more.tcl');
+    const line = marks(file).get('nested')!;
+    await expectStop(file, file, 'nested');
+    assert.deepStrictEqual((await client.top()).map((f) => `${f.name}:${f.line}`).slice(0, 2),
+      [`::Long <constructor>:${line}`, `(global):${fs.readFileSync(file, 'utf8').split('\n').findIndex((l) => l.startsWith('[Long new')) + 1}`]);
+    assert.strictEqual((await client.vars(0, 'Locals')).l.value, 'list(2) 1 2');
+    assert.strictEqual((await client.step('next'))[0].line, line + 2);
+    const into = (await client.step('stepIn'))[0];
+    assert.deepStrictEqual([into.name, into.line], ['::Long twice', line + 7]);
+    await client.step('stepOut');
+    let top = (await client.top())[0];
+    if (top.line === line + 2) {
+      top = (await client.step('next'))[0];
+    }
+    assert.deepStrictEqual([top.name, top.line], ['::Long <constructor>', line + 4]);
+  });
+
+  test('a breakpoint removed: the filters of the class are its own again', async () => {
+    const file = fixture('oobp/more.tcl');
+    await expectStop(file, file, 'twin');
+    await client.request('setBreakpoints', { source: { path: file }, breakpoints: [] });
+    const end = client.event('terminated');
+    await client.request('continue', { threadId: 1 });
+    await end;
+    assert.match(client.output('stdout'), /filters: (::)?log\r?\n/);
+  });
+
+  const built: [string, string][] = [
+    ['eval', 'eval'],
+    ['uplevel', 'a script run with uplevel'],
+    ['helper', 'a proc that runs oo::class create'],
+    ['methodhelper', 'a proc that runs oo::define ... method'],
+    ['keyword', 'a definition command added to ::oo::define'],
+    ['stringmap', 'a body built by string map'],
+    ['metaclass', 'a metaclass'],
+    ['if', 'an if block'],
+  ];
+  for (const [mark, what] of built) {
+    test(`breakpoint in a method defined by ${what}`, () => expectStop(fixture('oobp/built.tcl'), fixture('oobp/built.tcl'), mark));
+  }
+
+  const late: [string, string][] = [
+    ['source', 'source in a proc (uplevel #0)'],
+    ['sourcelocal', 'source in a proc'],
+    ['package', 'package require'],
+    ['auto_index', 'auto_index, on first use'],
+    ['auto_load', 'auto_load'],
+    ['unknown', 'the program\'s own unknown command'],
+    ['evalfile', 'evaluating the text of the file'],
+    ['infoscript', 'evaluating the text of the file, with info script set'],
+    ['methods', 'the unknown method of the class, which sources its methods'],
+  ];
+  for (const [how, what] of late) {
+    const lib = fixture(how === 'methods' ? 'oobp/late_methods.tcl' : 'oobp/late_lib.tcl');
+    for (const mark of marks(lib).keys()) {
+      test(`class loaded later by ${what}: breakpoint set before, ${mark}`, () => expectStop(fixture('oobp/late.tcl'), lib, mark, [how]));
+    }
+  }
+
+  // The class is defined while commands are traced (after a stop, or under a proc that holds a breakpoint).
+  test('stop on entry, Continue: breakpoint in a method', async () => {
+    const file = fixture('oobp/forms.tcl');
+    const line = marks(file).get('method')!;
+    let stop = nextStop();
+    await client.start({ program: file, interpreterPath: tclsh, stopOnEntry: true }, { [file]: [{ line }] });
+    assert.strictEqual(await stop, 'entry');
+    stop = nextStop();
+    await client.request('continue', { threadId: 1 });
+    assert.strictEqual(await stop, 'breakpoint');
+    await expectTop(file, line);
+  });
+
+  for (const how of ['source', 'package', 'auto_index', 'auto_load', 'unknown']) {
+    test(`stop on entry, Continue: breakpoint in a method of a class loaded on first use (${how})`, async () => {
+      const lib = fixture('oobp/late_lib.tcl');
+      const line = marks(lib).get('method')!;
+      let stop = nextStop();
+      await client.start({ program: fixture('oobp/late.tcl'), interpreterPath: tclsh, args: [how], stopOnEntry: true }, { [lib]: [{ line }] });
+      assert.strictEqual(await stop, 'entry');
+      stop = nextStop();
+      await client.request('continue', { threadId: 1 });
+      assert.strictEqual(await stop, 'breakpoint');
+      await expectTop(lib, line);
+    });
+  }
+
+  for (const how of ['Continue', 'Step Over the load, Continue']) {
+    test(`breakpoint in the proc that loads the class, ${how}: breakpoint in a method`, async () => {
+      const program = fixture('oobp/late.tcl');
+      const lib = fixture('oobp/late_lib.tcl');
+      const line = marks(lib).get('method')!;
+      const load = marks(program).get('load')!;
+      let stop = nextStop();
+      await client.start({ program, interpreterPath: tclsh, args: ['source'] }, { [program]: [{ line: load }], [lib]: [{ line }] });
+      assert.strictEqual(await stop, 'breakpoint');
+      await expectTop(program, load);
+      if (how !== 'Continue') {
+        await client.step('next');
+      }
+      stop = nextStop();
+      await client.request('continue', { threadId: 1 });
+      assert.strictEqual(await stop, 'breakpoint');
+      await expectTop(lib, line);
+    });
+  }
+
+  for (const mark of ['constructor', 'destructor', 'method', 'define', 'objdefine', 'mixin']) {
+    test(`breakpoint added while the program runs without any: ${mark}`, async () => {
+      const file = fixture(mark === 'mixin' ? 'oobp/live_lib.tcl' : 'oobp/live.tcl');
+      const line = marks(file).get(mark)!;
+      await client.start({ program: fixture('oobp/live.tcl'), interpreterPath: tclsh });
+      await client.waitOutput(() => client.output('stdout').includes('ready'));
+      const stopped = client.event<DebugProtocol.StoppedEvent>('stopped', 8000);
+      await client.request('setBreakpoints', { source: { path: file }, breakpoints: [{ line }] });
+      assert.strictEqual((await stopped).body.reason, 'breakpoint');
+      assert.strictEqual((await client.top())[0].line, line);
+    });
+  }
+});

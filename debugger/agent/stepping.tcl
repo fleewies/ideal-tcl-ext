@@ -28,6 +28,9 @@ proc ::tcldbg::collectFrames {top lvl} {
             # Body of a proc defined by a script without file (see onProc).
             lassign $::tcldbg::procAt([dict get $d proc]) - file start
             set line [expr {$start + [dict get $d line] - 1}]
+        } elseif {[dict get $d type] eq "proc" && [llength [set r [methodAt $d]]]} {
+            # A constructor, ... (see methodAt).
+            lassign $r file line
         } elseif {[dict get $d type] eq "eval"
                 && ([dict exists $d level] || $i == $top
                     || ([dict exists $d proc] && [dict get $d proc] eq "::tcldbg::main"))
@@ -79,7 +82,8 @@ proc ::tcldbg::collectFrames {top lvl} {
             } elseif {[dict exists $d proc]} {
                 set name [dict get $d proc]
             } elseif {[dict exists $d method]} {
-                set name "[dict get $d class] [dict get $d method]"
+                # (A method of an object has no class.)
+                set name "[dict get $d [expr {[dict exists $d class] ? "class" : "object"}]] [dict get $d method]"
             }
         }
         lappend out [dict create level $abs file $file line $line name $name]
@@ -128,6 +132,9 @@ proc ::tcldbg::methodChain {top lvl} {
         # level.)
         if {[dict exists $f level] && $cur - [dict get $f level] < $lvl} {
             break
+        }
+        if {[dict exists $f object]} {
+            dict set f class [dict get $f object]
         }
         if {[dict exists $f class] && [dict exists $f method]
                 && [dict get $f method] ne "TclDbgArm"} {
@@ -219,6 +226,9 @@ proc ::tcldbg::resolveFrame {i} {
     set d [dict merge {cmd {}} [info frame $i]]
     if {[dict exists $d file]} {
         return [list [dict get $d file] [dict get $d line] 0]
+    }
+    if {[dict get $d type] eq "proc" && [llength [set r [methodAt $d]]]} {
+        return [list {*}$r 0]
     }
     if {[dict get $d type] ne "eval" || ![dict exists $d line]} {
         return {}
@@ -443,6 +453,10 @@ proc ::tcldbg::step {cmd op {extra 0}} {
         } elseif {[dict exists $d method] && [dict get $d method] eq "TclDbgArm"} {
             # The debugger's TclOO filter (see syncMethod).
             return
+        } elseif {[dict get $d type] eq "proc" && [llength [set r [methodAt $d]]]} {
+            # A constructor, ... (see methodAt).
+            lassign $r file line
+            set text [dict get $d cmd]
         } elseif {[dict get $d type] eq "eval"
                 && !([dict exists $d proc] && [dict exists $d level]
                      && [string match ::tcldbg::* [dict get $d proc]])
@@ -548,6 +562,10 @@ proc ::tcldbg::step {cmd op {extra 0}} {
         # Step Over runs a proc or method with all it does, also the script
         # argument that it runs with `uplevel`.
         return
+    }
+    if {[dict exists $d object]} {
+        # (A method of an object, not of its class.)
+        dict set d class [dict get $d object]
     }
     if {$lvl == $stepLevel && $mode in {next stepOut} && [llength $::tcldbg::stepMethod]
             && [dict exists $d class] && [dict exists $d method]

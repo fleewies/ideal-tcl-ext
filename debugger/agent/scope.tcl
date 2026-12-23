@@ -303,7 +303,9 @@ proc ::tcldbg::updateArm {} {
 # without running it: top-level `proc` commands, also inside `namespace eval`
 # bodies, and the methods of `oo::class create` / `oo::define` (not the
 # constructors and destructors: TclOO filters do not apply to them, see
-# "TclOO methods"). `methods`: 1 inside a class definition script.
+# "TclOO methods"). `methods`: 1 inside a class definition script, 2 inside
+# an object's. The ranges of the constructors, destructors and methods of
+# objects are added to scanGlobal: a proc that defines them holds their lines.
 proc ::tcldbg::scanProcs {text first {methods 0}} {
     set out {}
     set buf {}
@@ -333,8 +335,18 @@ proc ::tcldbg::scanProcs {text first {methods 0}} {
         set end [expr {$start + [regexp -all \n $cmd]}]
         if {$w0 in {proc ::proc} && $len == 4} {
             lappend out [list $start $end]
+            # (Classes that the proc creates.)
+            scanBody $cmd $start scanProcs
         } elseif {$w0 in {namespace ::namespace} && [lindex $cmd 1] eq "eval" && $len >= 4} {
             lappend out {*}[scanBody $cmd $start scanProcs]
+        } elseif {$methods == 2 && $w0 eq "method" || $methods == 1 && $w0 in {constructor destructor}
+                || $methods == 1 && $w0 eq "self" && $len > 2
+                || $w0 in {oo::objdefine ::oo::objdefine} && $len > 3
+                || $w0 in {oo::define ::oo::define} && [lindex $cmd 2] in {constructor destructor self}} {
+            lappend ::tcldbg::scanGlobal [list $start $end]
+        } elseif {$w0 in {oo::objdefine ::oo::objdefine} && $len == 3
+                || $methods == 1 && $w0 eq "self" && $len == 2} {
+            scanBody $cmd $start scanProcs 2
         } elseif {$w0 in {method ::oo::define::method} && $len == 4 && $methods} {
             # A method in a class definition script.
             lappend out [list $start $end]
@@ -363,6 +375,7 @@ proc ::tcldbg::staticProcsOf {key file} {
     variable staticProcs
     if {![info exists staticProcs($key)]} {
         set staticProcs($key) {}
+        set ::tcldbg::scanGlobal {}
         catch {
             set f [open $file r]
             try {
@@ -371,6 +384,7 @@ proc ::tcldbg::staticProcsOf {key file} {
                 close $f
             }
         }
+        set ::tcldbg::staticGlobal($key) $::tcldbg::scanGlobal
     }
     return $staticProcs($key)
 }

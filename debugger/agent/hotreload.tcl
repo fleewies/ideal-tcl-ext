@@ -361,7 +361,7 @@ proc ::tcldbg::hotReload {file} {
     variable caught
     variable errLoc
     variable scriptAt
-    unset -nocomplain staticProcs($key) fileLines($key) chunks($key)
+    unset -nocomplain staticProcs($key) fileLines($key) chunks($key) ::tcldbg::mapOf($key)
     array unset caught
     array unset errLoc
     array unset scriptAt

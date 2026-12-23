@@ -355,7 +355,15 @@ proc ::tcldbg::start {argv} {
         covStart
     } else {
         trace add execution ::proc leave ::tcldbg::onProc
-        trace add execution ::oo::define::method leave ::tcldbg::onMethod
+        foreach c {::oo::define ::oo::objdefine} {
+            trace add execution $c {enter leave} ::tcldbg::onDefine
+        }
+        foreach c {method constructor destructor} {
+            trace add execution ::oo::define::$c leave {::tcldbg::onMethod class}
+        }
+        trace add execution ::oo::objdefine::method leave {::tcldbg::onMethod object}
+        trace add execution ::oo::define::renamemethod leave ::tcldbg::onRename
+        trace add execution ::oo::copy leave ::tcldbg::onCopy
         updateArm
         warmErrors
     }
