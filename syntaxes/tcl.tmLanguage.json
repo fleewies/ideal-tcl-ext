@@ -109,6 +109,9 @@
           "include": "#string"
         },
         {
+          "include": "#for-condition"
+        },
+        {
           "include": "#expr-braces"
         },
         {
@@ -654,6 +657,9 @@
         },
         {
           "include": "#string"
+        },
+        {
+          "include": "#for-condition"
         },
         {
           "include": "#expr-braces"
@@ -1467,7 +1473,7 @@
     },
     "expr-braces": {
       "name": "meta.block.tcl meta.expression.tcl",
-      "begin": "(?<=\\bexpr[ \\t]+|\\bif[ \\t]+|\\belseif[ \\t]+|\\bwhile[ \\t]+|\\bfor[ \\t]+\\{[^{}]*\\}[ \\t]+)\\{",
+      "begin": "(?<=\\bexpr[ \\t]+|\\bif[ \\t]+|\\belseif[ \\t]+|\\bwhile[ \\t]+)\\{",
       "beginCaptures": {
         "0": {
           "name": "punctuation.section.block.begin.tcl"
@@ -1479,6 +1485,26 @@
           "name": "punctuation.section.block.end.tcl"
         }
       },
+      "patterns": [
+        {
+          "include": "#expr-body"
+        }
+      ]
+    },
+    "for-condition": {
+      "begin": "(?<=\\bfor[ \\t]+)\\{(?:[^{}]|\\{[^{}]*\\})*\\}[ \\t]+(\\{)",
+      "beginCaptures": {
+        "1": {
+          "name": "punctuation.section.block.begin.tcl"
+        }
+      },
+      "end": "\\}",
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.section.block.end.tcl"
+        }
+      },
+      "contentName": "meta.block.tcl meta.expression.tcl",
       "patterns": [
         {
           "include": "#expr-body"

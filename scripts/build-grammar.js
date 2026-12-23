@@ -48,8 +48,8 @@ const KEY = 'variable.key.tcl';
 const BUILTIN = 'keyword.control.builtin.tcl';
 // string.quoted.double gives the standard string color in themes; child rules (variable, command)
 // still get their own scope colors because TextMate applies the most-specific matching rule.
-// Trade-off: VS Code stops bracket-matching [ ] inside strings, which is correct for Tcl
-// ([ starts a command substitution, not a grouping bracket).
+// tokenTypes in package.json sets "string.quoted.double.tcl": "other" so VS Code treats these
+// tokens as ordinary code, keeping bracket-matching and auto-completion inside strings.
 const STRING = 'string.quoted.double.tcl';
 const ESCAPE = r`\\(?:x[0-9A-Fa-f]{1,2}|u[0-9A-Fa-f]{1,4}|U[0-9A-Fa-f]{1,8}|[0-7]{1,3}|.)`;
 const DOLLAR = 'support.type.variable.indicator.tcl punctuation.definition.variable.tcl';
@@ -335,6 +335,7 @@ const grammar = {
         { include: '#variable' },
         { include: '#command-substitution' },
         { include: '#string' },
+        { include: '#for-condition' },
         { include: '#expr-braces' },
         { include: '#braces' },
         { include: '#escape' },
@@ -627,6 +628,7 @@ const grammar = {
         { include: '#variable' },
         { include: '#command-substitution' },
         { include: '#string' },
+        { include: '#for-condition' },
         { include: '#expr-braces' },
         { include: '#braces' },
         { include: '#escape' },
@@ -685,10 +687,22 @@ const grammar = {
     // -----------------------------------------------------------------------
     'expr-braces': {
       name: 'meta.block.tcl meta.expression.tcl',
-      begin: r`(?<=\bexpr[ \t]+|\bif[ \t]+|\belseif[ \t]+|\bwhile[ \t]+|\bfor[ \t]+\{[^{}]*\}[ \t]+)\{`,
+      begin: r`(?<=\bexpr[ \t]+|\bif[ \t]+|\belseif[ \t]+|\bwhile[ \t]+)\{`,
       beginCaptures: { 0: { name: 'punctuation.section.block.begin.tcl' } },
       end: r`\}`,
       endCaptures: { 0: { name: 'punctuation.section.block.end.tcl' } },
+      patterns: [{ include: '#expr-body' }],
+    },
+
+    // for {init} {CONDITION} {step} {body}: the second argument is an expression.
+    // A begin/end rule consumes the init arg as a forward match (not a lookbehind),
+    // which handles init args that contain nested braces such as ${var}.
+    'for-condition': {
+      begin: r`(?<=\bfor[ \t]+)\{(?:[^{}]|\{[^{}]*\})*\}[ \t]+(\{)`,
+      beginCaptures: { 1: { name: 'punctuation.section.block.begin.tcl' } },
+      end: r`\}`,
+      endCaptures: { 0: { name: 'punctuation.section.block.end.tcl' } },
+      contentName: 'meta.block.tcl meta.expression.tcl',
       patterns: [{ include: '#expr-body' }],
     },
 

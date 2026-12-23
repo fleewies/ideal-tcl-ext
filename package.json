@@ -64,6 +64,9 @@
         "path": "./syntaxes/tcl.tmLanguage.json",
         "embeddedLanguages": {
           "meta.embedded.block.sql": "sql"
+        },
+        "tokenTypes": {
+          "string.quoted.double.tcl": "other"
         }
       }
     ],

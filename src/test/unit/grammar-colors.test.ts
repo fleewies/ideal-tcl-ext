@@ -194,6 +194,16 @@ suite('Grammar colour verification', function () {
           'ne in for condition should be blue');
       });
 
+      test('symbol operator "<" in for condition with nested-brace init is blue', function () {
+        assert.strictEqual(colorOf('for {set i ${n}} {$i < 10} {incr i} {}', '<'), blue,
+          '< in for condition with ${n} init should be blue');
+      });
+
+      test('word operator "ne" in for condition with nested-brace init is blue', function () {
+        assert.strictEqual(colorOf('for {set i ${n}} {$i ne $end} {incr i} {}', 'ne'), blue,
+          'ne in for condition with ${n} init should be blue');
+      });
+
       // String coloring — note: vscode-textmate merges adjacent tokens with the same color,
       // so the opening " and string text may appear as one token (e.g. '"hello world"').
       // We use a helper that finds ANY token whose text contains the target substring.
