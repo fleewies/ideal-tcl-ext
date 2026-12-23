@@ -255,7 +255,7 @@ const SQL_KEYWORDS = words(`
   with without rowid
 `);
 
-const SQL_OPERATOR_WORDS = words(`and or not is in like glob regexp match between`);
+const SQL_OPERATOR_WORDS = words(`and or not is isnull notnull in like glob regexp match between`);
 const SQL_TYPES = words(`integer int text real blob numeric boolean varchar char double float date datetime`);
 const SQL_CONSTANTS = words(`null true false`);
 const SQL_FUNCTIONS = words(`
@@ -985,10 +985,10 @@ const grammar = {
         },
         { name: 'constant.language.sql', match: r`(?i)\b(?:${SQL_CONSTANTS})\b` },
         { name: 'storage.type.sql', match: r`(?i)\b(?:${SQL_TYPES})\b` },
-        { name: 'keyword.operator.logical.sql', match: r`(?i)\b(?:${SQL_OPERATOR_WORDS})\b` },
+        { name: 'keyword.operator.wordlike.sql', match: r`(?i)\b(?:${SQL_OPERATOR_WORDS})\b` },
         { name: 'keyword.other.sql', match: r`(?i)\b(?:${SQL_KEYWORDS})\b` },
         { name: 'constant.numeric.sql', match: r`\b(?:0[xX][0-9A-Fa-f]+|\d+(?:\.\d*)?(?:[eE][-+]?\d+)?)\b` },
-        { name: 'keyword.operator.sql', match: r`\|\||<<|>>|<=|>=|==|!=|<>|->>|->|[-+*/%<>=&|~]` },
+        { name: 'keyword.operator.expression.sql', match: r`\|\||<<|>>|<=|>=|==|!=|<>|->>|->|[-+*/%<>=&|~]` },
         { name: 'punctuation.terminator.statement.sql', match: ';' },
         { name: 'punctuation.separator.sql', match: ',' },
       ],

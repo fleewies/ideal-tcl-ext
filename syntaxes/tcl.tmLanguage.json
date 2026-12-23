@@ -1979,8 +1979,8 @@
           "match": "(?i)\\b(?:integer|int|text|real|blob|numeric|boolean|varchar|char|double|float|date|datetime)\\b"
         },
         {
-          "name": "keyword.operator.logical.sql",
-          "match": "(?i)\\b(?:and|or|not|is|in|like|glob|regexp|match|between)\\b"
+          "name": "keyword.operator.wordlike.sql",
+          "match": "(?i)\\b(?:and|or|not|is|isnull|notnull|in|like|glob|regexp|match|between)\\b"
         },
         {
           "name": "keyword.other.sql",
@@ -1991,7 +1991,7 @@
           "match": "\\b(?:0[xX][0-9A-Fa-f]+|\\d+(?:\\.\\d*)?(?:[eE][-+]?\\d+)?)\\b"
         },
         {
-          "name": "keyword.operator.sql",
+          "name": "keyword.operator.expression.sql",
           "match": "\\|\\||<<|>>|<=|>=|==|!=|<>|->>|->|[-+*/%<>=&|~]"
         },
         {
