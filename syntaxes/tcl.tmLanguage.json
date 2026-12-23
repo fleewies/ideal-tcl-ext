@@ -1467,7 +1467,7 @@
     },
     "expr-braces": {
       "name": "meta.block.tcl meta.expression.tcl",
-      "begin": "(?<=\\bexpr |\\bif |\\belseif |\\bwhile )\\{",
+      "begin": "(?<=\\bexpr[ \\t]+|\\bif[ \\t]+|\\belseif[ \\t]+|\\bwhile[ \\t]+)\\{",
       "beginCaptures": {
         "0": {
           "name": "punctuation.section.block.begin.tcl"

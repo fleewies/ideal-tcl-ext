@@ -682,7 +682,7 @@ const grammar = {
     // -----------------------------------------------------------------------
     'expr-braces': {
       name: 'meta.block.tcl meta.expression.tcl',
-      begin: r`(?<=\bexpr |\bif |\belseif |\bwhile )\{`,
+      begin: r`(?<=\bexpr[ \t]+|\bif[ \t]+|\belseif[ \t]+|\bwhile[ \t]+)\{`,
       beginCaptures: { 0: { name: 'punctuation.section.block.begin.tcl' } },
       end: r`\}`,
       endCaptures: { 0: { name: 'punctuation.section.block.end.tcl' } },

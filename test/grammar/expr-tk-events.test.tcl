@@ -13,6 +13,23 @@ while {$i ni $done} { incr i }
 #         ^^ keyword.operator.word.tcl
 set l [list in eq]
 #           ^^ - support.type.operator
+
+# Nested if: word operators inside a braced body
+if {$a > 0} {
+    if {$b ne "empty"} {}
+#          ^^ keyword.operator.word.tcl
+    if {$b ni $l} {}
+#          ^^ keyword.operator.word.tcl
+}
+
+# elseif: word operator in the condition
+if {$a eq 0} {} elseif {$b ne 0} {}
+#      ^^ keyword.operator.word.tcl
+#                          ^^ keyword.operator.word.tcl
+
+# Tab between keyword and brace: expr-braces must still fire
+if	{$x ne $y} {}
+#      ^^ keyword.operator.word.tcl
 set s [format "%d items" $n]
 #              ^^ - constant.character.format.placeholder.bind.tk
 
