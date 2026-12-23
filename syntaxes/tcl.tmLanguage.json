@@ -1527,15 +1527,15 @@
           }
         },
         {
-          "name": "keyword.operator.word.tcl",
-          "match": "(?<![\\w$:.])(?:eq|ne|in|ni)(?![\\w:.])"
+          "name": "keyword.operator.wordlike.tcl",
+          "match": "(?<![\\w$:.])(?:eq|ne|in|ni|lt|gt|le|ge)(?![\\w:.])"
         },
         {
           "name": "constant.language.boolean.tcl",
           "match": "(?<![\\w$:.])(?:true|false|yes|no|on|off)(?![\\w:.(])"
         },
         {
-          "name": "support.type.operator.tcl",
+          "name": "keyword.operator.expression.tcl",
           "match": "\\*\\*|==|!=|<=|>=|<<|>>|&&|\\|\\||[-+*/%<>!~^&|?:]"
         }
       ]
