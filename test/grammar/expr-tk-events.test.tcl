@@ -1,18 +1,35 @@
 # SYNTAX TEST "source.tcl" "expr operators, Tk events and bind % substitutions"
 
 if {$a eq "x" && $b ne {y} || $c in $l} { puts ok }
-#      ^^ keyword.operator.word.tcl
-#             ^^ support.type.operator.tcl
-#                   ^^ keyword.operator.word.tcl
-#                                ^^ keyword.operator.word.tcl
+#      ^^ keyword.operator.wordlike.tcl
+#             ^^ keyword.operator.expression.tcl
+#                   ^^ keyword.operator.wordlike.tcl
+#                                ^^ keyword.operator.wordlike.tcl
 set y [expr {sin($x) ** 2 >= 10 % 3}]
 #            ^^^ entity.name.function.math.tcl
-#                    ^^ support.type.operator.tcl
-#                         ^^ support.type.operator.tcl
+#                    ^^ keyword.operator.expression.tcl
+#                         ^^ keyword.operator.expression.tcl
 while {$i ni $done} { incr i }
-#         ^^ keyword.operator.word.tcl
+#         ^^ keyword.operator.wordlike.tcl
 set l [list in eq]
-#           ^^ - support.type.operator
+#           ^^ - keyword.operator.expression
+
+# Nested if: word operators inside a braced body
+if {$a > 0} {
+    if {$b ne "empty"} {}
+#          ^^ keyword.operator.wordlike.tcl
+    if {$b ni $l} {}
+#          ^^ keyword.operator.wordlike.tcl
+}
+
+# elseif: word operator in the condition
+if {$a eq 0} {} elseif {$b ne 0} {}
+#      ^^ keyword.operator.wordlike.tcl
+#                          ^^ keyword.operator.wordlike.tcl
+
+# Tab between keyword and brace: expr-braces must still fire
+if	{$x ne $y} {}
+#      ^^ keyword.operator.wordlike.tcl
 set s [format "%d items" $n]
 #              ^^ - constant.character.format.placeholder.bind.tk
 

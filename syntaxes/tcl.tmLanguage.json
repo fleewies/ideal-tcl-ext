@@ -1467,7 +1467,7 @@
     },
     "expr-braces": {
       "name": "meta.block.tcl meta.expression.tcl",
-      "begin": "(?<=\\bexpr |\\bif |\\belseif |\\bwhile )\\{",
+      "begin": "(?<=\\bexpr[ \\t]+|\\bif[ \\t]+|\\belseif[ \\t]+|\\bwhile[ \\t]+)\\{",
       "beginCaptures": {
         "0": {
           "name": "punctuation.section.block.begin.tcl"
@@ -1527,15 +1527,15 @@
           }
         },
         {
-          "name": "keyword.operator.word.tcl",
-          "match": "(?<![\\w$:.])(?:eq|ne|in|ni)(?![\\w:.])"
+          "name": "keyword.operator.wordlike.tcl",
+          "match": "(?<![\\w$:.])(?:eq|ne|in|ni|lt|gt|le|ge)(?![\\w:.])"
         },
         {
           "name": "constant.language.boolean.tcl",
           "match": "(?<![\\w$:.])(?:true|false|yes|no|on|off)(?![\\w:.(])"
         },
         {
-          "name": "support.type.operator.tcl",
+          "name": "keyword.operator.expression.tcl",
           "match": "\\*\\*|==|!=|<=|>=|<<|>>|&&|\\|\\||[-+*/%<>!~^&|?:]"
         }
       ]

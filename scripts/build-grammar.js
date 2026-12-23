@@ -682,7 +682,7 @@ const grammar = {
     // -----------------------------------------------------------------------
     'expr-braces': {
       name: 'meta.block.tcl meta.expression.tcl',
-      begin: r`(?<=\bexpr |\bif |\belseif |\bwhile )\{`,
+      begin: r`(?<=\bexpr[ \t]+|\bif[ \t]+|\belseif[ \t]+|\bwhile[ \t]+)\{`,
       beginCaptures: { 0: { name: 'punctuation.section.block.begin.tcl' } },
       end: r`\}`,
       endCaptures: { 0: { name: 'punctuation.section.block.end.tcl' } },
@@ -707,9 +707,9 @@ const grammar = {
           match: r`\b(${EXPR_FUNCTIONS})[ \t]*(?=\()`,
           captures: { 1: { name: 'entity.name.function.math.tcl' } },
         },
-        { name: 'keyword.operator.word.tcl', match: r`(?<![\w$:.])(?:eq|ne|in|ni)(?![\w:.])` },
+        { name: 'keyword.operator.wordlike.tcl', match: r`(?<![\w$:.])(?:eq|ne|in|ni|lt|gt|le|ge)(?![\w:.])` },
         { name: 'constant.language.boolean.tcl', match: r`(?<![\w$:.])(?:true|false|yes|no|on|off)(?![\w:.(])` },
-        { name: 'support.type.operator.tcl', match: r`\*\*|==|!=|<=|>=|<<|>>|&&|\|\||[-+*/%<>!~^&|?:]` },
+        { name: 'keyword.operator.expression.tcl', match: r`\*\*|==|!=|<=|>=|<<|>>|&&|\|\||[-+*/%<>!~^&|?:]` },
       ],
     },
 
