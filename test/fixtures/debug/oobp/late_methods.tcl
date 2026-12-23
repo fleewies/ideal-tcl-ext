@@ -6,3 +6,6 @@ oo::define LateClass {
         set x 2     ;# BP define
     }
 }
+oo::define LateClass method continued {a b} {
+    set x 4
+}

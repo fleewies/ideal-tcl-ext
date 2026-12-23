@@ -1833,6 +1833,46 @@ suite('Tcl debugger: breakpoints in TclOO classes (real tclsh)', function () {
     test(`breakpoint in ${what}`, () => expectStop(fixture('oobp/forms.tcl'), fixture('oobp/forms.tcl'), mark));
   }
 
+  const more: [string, string][] = [
+    ['same', 'a constructor with the same text as another'],
+    ['nested', 'an if block of a constructor, after a continued line'],
+    ['procconstructor', 'a constructor of a class created in a proc'],
+    ['procself', 'a class method of a class created in a proc'],
+    ['procobjdefine', 'a method of an object defined in a proc'],
+    ['twin', 'a method with the name of a forwarded method'],
+  ];
+  for (const [mark, what] of more) {
+    test(`breakpoint in ${what}`, () => expectStop(fixture('oobp/more.tcl'), fixture('oobp/more.tcl'), mark));
+  }
+
+  test('constructor: Step Over, Step Into, Step Out, call stack', async () => {
+    const file = fixture('oobp/more.tcl');
+    const line = marks(file).get('nested')!;
+    await expectStop(file, file, 'nested');
+    assert.deepStrictEqual((await client.top()).map((f) => `${f.name}:${f.line}`).slice(0, 2),
+      [`::Long <constructor>:${line}`, `(global):${fs.readFileSync(file, 'utf8').split('\n').findIndex((l) => l.startsWith('[Long new')) + 1}`]);
+    assert.strictEqual((await client.vars(0, 'Locals')).l.value, 'list(2) 1 2');
+    assert.strictEqual((await client.step('next'))[0].line, line + 2);
+    const into = (await client.step('stepIn'))[0];
+    assert.deepStrictEqual([into.name, into.line], ['::Long twice', line + 7]);
+    await client.step('stepOut');
+    let top = (await client.top())[0];
+    if (top.line === line + 2) {
+      top = (await client.step('next'))[0];
+    }
+    assert.deepStrictEqual([top.name, top.line], ['::Long <constructor>', line + 4]);
+  });
+
+  test('a breakpoint removed: the filters of the class are its own again', async () => {
+    const file = fixture('oobp/more.tcl');
+    await expectStop(file, file, 'twin');
+    await client.request('setBreakpoints', { source: { path: file }, breakpoints: [] });
+    const end = client.event('terminated');
+    await client.request('continue', { threadId: 1 });
+    await end;
+    assert.match(client.output('stdout'), /filters: (::)?log\r?\n/);
+  });
+
   const built: [string, string][] = [
     ['eval', 'eval'],
     ['uplevel', 'a script run with uplevel'],

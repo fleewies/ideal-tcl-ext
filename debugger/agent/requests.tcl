@@ -10,6 +10,9 @@ proc ::tcldbg::setBreakpoints {file specs} {
     variable bpHits
     variable bpFiles
     set key [fileKey $file]
+    if {![info exists ::tcldbg::keyFile($key)]} {
+        set ::tcldbg::keyFile($key) [file normalize $file]
+    }
     array set old {}
     if {[info exists bpFiles($key)]} {
         foreach line $bpFiles($key) {

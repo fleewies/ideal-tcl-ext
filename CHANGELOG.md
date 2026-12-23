@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Debugger: breakpoints in TclOO code are hit in constructors and destructors, in methods of a class loaded on first use after a stop (Stop on Entry, stepping), in methods defined through a helper proc, `uplevel` or the evaluated text of a file, in filter and `unknown` methods, and after `renamemethod` or `oo::copy`. A breakpoint in a method of an object (`oo::objdefine`, `self method`) or in a method named `unknown` no longer ends the program with an error.
 - Highlighting: double-quoted strings are colored as strings in Dark Modern and Light Modern themes; variables (`$name`, `${name}`) and command substitutions (`[...]`) inside strings keep their own colors.
 - Highlighting: SQL WHERE-clause operators (`AND`, `OR`, `NOT`, `IN`, `LIKE`, `GLOB`, `BETWEEN`, `ISNULL`, `NOTNULL`, `=`, `<>`, …) are now colored blue in Dark Modern and Light Modern themes; `ISNULL` and `NOTNULL` added as recognized operators.
 - Highlighting: `for` loop second argument (`{condition}`) is now recognized as an expression context, so operators inside it are colored blue.

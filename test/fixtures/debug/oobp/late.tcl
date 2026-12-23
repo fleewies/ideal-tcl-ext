@@ -63,4 +63,5 @@ switch -- $how {
 set o [LateClass new]
 $o hello
 $o added
+$o continued 1 2
 puts done
