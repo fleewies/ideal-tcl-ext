@@ -1,0 +1,12 @@
+.TH demo n 8.6 Tcl "Tcl Built-In Commands"
+.SH NAME
+demo \- Show how a page is read
+.SH SYNOPSIS
+\fBdemo \fIoption arg \fR?\fIarg ...\fR?
+.SH DESCRIPTION
+.PP
+Runs \fBdemo\fR on \fIarg\fR and returns a value.
+.TP
+\fBdemo map\fR ?\fB\-nocase\fR? \fImapping\fR
+.
+Maps \fImapping\fR.

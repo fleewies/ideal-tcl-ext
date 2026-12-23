@@ -1,0 +1,3 @@
+.TH library n 8.6 Tcl "Tcl Library Procedures"
+.SH NAME
+library \- Ignored: not a built-in command page

@@ -1,0 +1,21 @@
+proc p@N@ {a {b 2} args} {
+    global g
+    set x [expr {$a + $b}]
+    foreach item $args {
+        lappend res $item
+    }
+    if {[catch {llength $res} len opts]} {
+        puts $len
+    }
+    set y [expr $x * 2]
+    puts $undefinedVar@N@
+    puts $undefinedVar@N@ ;# lint-ignore TCL004
+    regexp {(a)(b)} $x -> m1 m2
+    puts $m1$m2$g$y
+    dict for {k v} $b {puts $k$v}
+    switch $a {
+        1 {puts one}
+        default {puts other}
+    }
+    return $x
+}

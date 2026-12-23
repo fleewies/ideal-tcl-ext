@@ -1,0 +1,1982 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "Tcl",
+  "scopeName": "source.tcl",
+  "fileTypes": [
+    "tcl",
+    "tk",
+    "tm",
+    "itcl",
+    "itk"
+  ],
+  "firstLineMatch": "^#!.*\\b(?:tclsh|wish|expect)",
+  "patterns": [
+    {
+      "include": "#script"
+    }
+  ],
+  "injections": {
+    "L:meta.bind.tk -comment": {
+      "patterns": [
+        {
+          "include": "#bind-percent"
+        }
+      ]
+    }
+  },
+  "repository": {
+    "script": {
+      "patterns": [
+        {
+          "include": "#comment"
+        },
+        {
+          "include": "#line-continuation"
+        },
+        {
+          "include": "#sqlite-call-braced"
+        },
+        {
+          "include": "#sqlite-call-quoted"
+        },
+        {
+          "include": "#sql-assignment-braced"
+        },
+        {
+          "include": "#sql-assignment-quoted"
+        },
+        {
+          "include": "#sql-assignment-multiline"
+        },
+        {
+          "include": "#set-dict"
+        },
+        {
+          "include": "#sqlite-command"
+        },
+        {
+          "include": "#proc-definition"
+        },
+        {
+          "include": "#method-definition"
+        },
+        {
+          "include": "#class-definition"
+        },
+        {
+          "include": "#namespace-definition"
+        },
+        {
+          "include": "#bind-command"
+        },
+        {
+          "include": "#variable-commands"
+        },
+        {
+          "include": "#info-oo"
+        },
+        {
+          "include": "#my-variable"
+        },
+        {
+          "include": "#my-call"
+        },
+        {
+          "include": "#ensembles"
+        },
+        {
+          "include": "#keywords"
+        },
+        {
+          "include": "#tk"
+        },
+        {
+          "include": "#tdom-method"
+        },
+        {
+          "include": "#builtins"
+        },
+        {
+          "include": "#other-command"
+        },
+        {
+          "include": "#variable"
+        },
+        {
+          "include": "#command-substitution"
+        },
+        {
+          "include": "#string"
+        },
+        {
+          "include": "#expr-braces"
+        },
+        {
+          "include": "#braces"
+        },
+        {
+          "include": "#escape"
+        },
+        {
+          "include": "#tk-event"
+        },
+        {
+          "include": "#widget-path"
+        },
+        {
+          "include": "#option"
+        },
+        {
+          "include": "#terminator"
+        }
+      ]
+    },
+    "braced-script": {
+      "patterns": [
+        {
+          "include": "#comment-line"
+        },
+        {
+          "include": "#comment-in-braces"
+        },
+        {
+          "include": "#string-in-braces"
+        },
+        {
+          "include": "#command-substitution-in-braces"
+        },
+        {
+          "include": "#script"
+        }
+      ]
+    },
+    "comment": {
+      "name": "comment.line.number-sign.tcl",
+      "begin": "(?:^[ \\t]*|(?<=;)[ \\t]*|(?<=\\{)(?:[ \\t]+|(?=#(?:[ \\t]|$))))(#)",
+      "beginCaptures": {
+        "1": {
+          "name": "punctuation.definition.comment.tcl"
+        }
+      },
+      "end": "(?<![\\\\\\n])$"
+    },
+    "comment-line": {
+      "name": "comment.line.number-sign.tcl",
+      "begin": "^[ \\t]*(#)",
+      "beginCaptures": {
+        "1": {
+          "name": "punctuation.definition.comment.tcl"
+        }
+      },
+      "end": "(?<![\\\\\\n])$"
+    },
+    "comment-in-braces": {
+      "name": "comment.line.number-sign.tcl",
+      "begin": "(?:^[ \\t]*|(?<=;)[ \\t]*|(?<=\\{)(?:[ \\t]+|(?=#(?:[ \\t]|$))))(#)",
+      "beginCaptures": {
+        "1": {
+          "name": "punctuation.definition.comment.tcl"
+        }
+      },
+      "end": "(?<![\\\\\\n])$|(?=\\})",
+      "patterns": [
+        {
+          "include": "#balanced-braces-in-comment"
+        }
+      ]
+    },
+    "balanced-braces-in-comment": {
+      "begin": "\\{",
+      "end": "\\}|(?<![\\\\\\n])$",
+      "patterns": [
+        {
+          "include": "#balanced-braces-in-comment"
+        }
+      ]
+    },
+    "line-continuation": {
+      "name": "constant.character.escape.line-continuation.tcl",
+      "match": "\\\\$"
+    },
+    "terminator": {
+      "name": "punctuation.terminator.tcl",
+      "match": ";"
+    },
+    "escape": {
+      "name": "constant.character.escape.tcl",
+      "match": "\\\\(?:x[0-9A-Fa-f]{1,2}|u[0-9A-Fa-f]{1,4}|U[0-9A-Fa-f]{1,8}|[0-7]{1,3}|.)"
+    },
+    "variable": {
+      "patterns": [
+        {
+          "name": "meta.variable.array.tcl",
+          "begin": "(\\$)((?:::)?[A-Za-z_][A-Za-z0-9_]*(?:::[A-Za-z0-9_]+)*)(\\()",
+          "beginCaptures": {
+            "1": {
+              "name": "support.type.variable.indicator.tcl punctuation.definition.variable.tcl"
+            },
+            "2": {
+              "name": "variable.tcl"
+            },
+            "3": {
+              "name": "punctuation.section.array.begin.tcl"
+            }
+          },
+          "end": "\\)",
+          "endCaptures": {
+            "0": {
+              "name": "punctuation.section.array.end.tcl"
+            }
+          },
+          "patterns": [
+            {
+              "include": "#variable"
+            },
+            {
+              "include": "#command-substitution"
+            },
+            {
+              "include": "#escape"
+            }
+          ]
+        },
+        {
+          "name": "variable.tcl",
+          "match": "(\\$)(?:::)?[A-Za-z_][A-Za-z0-9_]*(?:::[A-Za-z0-9_]+)*",
+          "captures": {
+            "1": {
+              "name": "support.type.variable.indicator.tcl punctuation.definition.variable.tcl"
+            }
+          }
+        },
+        {
+          "name": "variable.tcl",
+          "match": "(\\$\\{)[^}]*(\\})",
+          "captures": {
+            "1": {
+              "name": "support.type.variable.indicator.tcl punctuation.definition.variable.begin.tcl"
+            },
+            "2": {
+              "name": "punctuation.definition.variable.end.tcl"
+            }
+          }
+        }
+      ]
+    },
+    "command-substitution": {
+      "name": "meta.command-substitution.tcl",
+      "begin": "\\[",
+      "beginCaptures": {
+        "0": {
+          "name": "punctuation.section.substitution.begin.tcl"
+        }
+      },
+      "end": "\\]",
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.section.substitution.end.tcl"
+        }
+      },
+      "patterns": [
+        {
+          "include": "#script"
+        }
+      ]
+    },
+    "command-substitution-in-braces": {
+      "name": "meta.command-substitution.tcl",
+      "begin": "\\[",
+      "beginCaptures": {
+        "0": {
+          "name": "punctuation.section.substitution.begin.tcl"
+        }
+      },
+      "end": "\\]|(?=\\})",
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.section.substitution.end.tcl"
+        }
+      },
+      "patterns": [
+        {
+          "include": "#braced-script"
+        }
+      ]
+    },
+    "string": {
+      "begin": "(?<![^\\s;\\[{])\"",
+      "beginCaptures": {
+        "0": {
+          "name": "meta.string.quoted.double.tcl punctuation.definition.string.begin.tcl"
+        }
+      },
+      "end": "\"",
+      "endCaptures": {
+        "0": {
+          "name": "meta.string.quoted.double.tcl punctuation.definition.string.end.tcl"
+        }
+      },
+      "patterns": [
+        {
+          "include": "#string-escape"
+        },
+        {
+          "include": "#variable"
+        },
+        {
+          "include": "#command-substitution"
+        },
+        {
+          "include": "#string-text"
+        }
+      ]
+    },
+    "string-in-braces": {
+      "begin": "(?<![^\\s;\\[{])\"",
+      "beginCaptures": {
+        "0": {
+          "name": "meta.string.quoted.double.tcl punctuation.definition.string.begin.tcl"
+        }
+      },
+      "end": "\"|(?=\\})",
+      "endCaptures": {
+        "0": {
+          "name": "meta.string.quoted.double.tcl punctuation.definition.string.end.tcl"
+        }
+      },
+      "patterns": [
+        {
+          "include": "#string-escape"
+        },
+        {
+          "include": "#variable"
+        },
+        {
+          "include": "#command-substitution-in-braces"
+        },
+        {
+          "include": "#balanced-braces-in-string"
+        },
+        {
+          "include": "#string-text"
+        }
+      ]
+    },
+    "string-escape": {
+      "patterns": [
+        {
+          "name": "meta.string.quoted.double.tcl constant.character.escape.line-continuation.tcl",
+          "match": "\\\\$"
+        },
+        {
+          "name": "meta.string.quoted.double.tcl constant.character.escape.tcl",
+          "match": "\\\\(?:x[0-9A-Fa-f]{1,2}|u[0-9A-Fa-f]{1,4}|U[0-9A-Fa-f]{1,8}|[0-7]{1,3}|.)"
+        }
+      ]
+    },
+    "string-text": {
+      "name": "meta.string.quoted.double.tcl",
+      "match": "[^\"\\\\$\\[{}]+|."
+    },
+    "balanced-braces-in-string": {
+      "name": "meta.string.quoted.double.tcl",
+      "begin": "\\{",
+      "end": "\\}",
+      "patterns": [
+        {
+          "include": "#escape"
+        },
+        {
+          "include": "#variable"
+        },
+        {
+          "include": "#balanced-braces-in-string"
+        }
+      ]
+    },
+    "braces": {
+      "name": "meta.block.tcl",
+      "begin": "\\{",
+      "beginCaptures": {
+        "0": {
+          "name": "punctuation.section.block.begin.tcl"
+        }
+      },
+      "end": "\\}",
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.section.block.end.tcl"
+        }
+      },
+      "patterns": [
+        {
+          "include": "#braced-script"
+        }
+      ]
+    },
+    "set-dict": {
+      "begin": "(?:^|(?<=[;\\[{])|(?<=public |private |protected ))[ \\t]*((?:::)?set)[ \\t]+((?:::)?[A-Za-z_][A-Za-z0-9_]*(?:::[A-Za-z0-9_]+)*)[ \\t]+(\\{)[ \\t]*$",
+      "beginCaptures": {
+        "1": {
+          "name": "keyword.control.builtin.tcl"
+        },
+        "2": {
+          "name": "variable.tcl"
+        },
+        "3": {
+          "name": "punctuation.section.block.begin.tcl"
+        }
+      },
+      "end": "\\}",
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.section.block.end.tcl"
+        }
+      },
+      "patterns": [
+        {
+          "include": "#comment-line"
+        },
+        {
+          "match": "^[ \\t]*([^\\s{}\\[\\]\";$\\\\]+)(?=[ \\t]+[^\\s#])",
+          "captures": {
+            "1": {
+              "name": "variable.key.tcl"
+            }
+          }
+        },
+        {
+          "include": "#variable"
+        },
+        {
+          "include": "#string-in-braces"
+        },
+        {
+          "include": "#braces"
+        },
+        {
+          "include": "#escape"
+        }
+      ]
+    },
+    "proc-definition": {
+      "match": "(?:(?:^|(?<=[;\\[{])|(?<=public |private |protected ))[ \\t]*)?(?<![-\\w$:.@])(proc)[ \\t]+([^\\s{}\\[\\];]+)",
+      "captures": {
+        "1": {
+          "name": "storage.type.function.tcl"
+        },
+        "2": {
+          "name": "entity.name.function.tcl"
+        }
+      }
+    },
+    "method-definition": {
+      "match": "(?:(?:^|(?<=[;\\[{])|(?<=public |private |protected ))[ \\t]*)?(?<![-\\w$:.@])(method|itcl::body)[ \\t]+([^\\s{}\\[\\];]+)",
+      "captures": {
+        "1": {
+          "name": "storage.type.function.method.tcl"
+        },
+        "2": {
+          "name": "entity.name.function.method.tcl"
+        }
+      }
+    },
+    "class-definition": {
+      "patterns": [
+        {
+          "match": "(?:(?:^|(?<=[;\\[{])|(?<=public |private |protected ))[ \\t]*)?(?<![-\\w$:.@])(oo::class|oo::singleton|oo::abstract|oo::configurable)[ \\t]+(create)[ \\t]+([^\\s{}\\[\\];]+)",
+          "captures": {
+            "1": {
+              "name": "storage.type.class.tcl"
+            },
+            "2": {
+              "name": "keyword.other.tcl"
+            },
+            "3": {
+              "name": "entity.name.type.class.tcl"
+            }
+          }
+        },
+        {
+          "match": "(?:(?:^|(?<=[;\\[{])|(?<=public |private |protected ))[ \\t]*)?(?<![-\\w$:.@])(oo::define|itcl::class)[ \\t]+([^\\s{}\\[\\];]+)",
+          "captures": {
+            "1": {
+              "name": "storage.type.class.tcl"
+            },
+            "2": {
+              "name": "entity.name.type.class.tcl"
+            }
+          }
+        }
+      ]
+    },
+    "namespace-definition": {
+      "match": "(?:(?:^|(?<=[;\\[{])|(?<=public |private |protected ))[ \\t]*)?(?<![-\\w$:.@])(namespace)[ \\t]+(eval)[ \\t]+([^\\s{}\\[\\];]+)",
+      "captures": {
+        "1": {
+          "name": "keyword.other.namespace.tcl"
+        },
+        "2": {
+          "name": "keyword.other.namespace.tcl"
+        },
+        "3": {
+          "name": "entity.name.namespace.tcl"
+        }
+      }
+    },
+    "keywords": {
+      "patterns": [
+        {
+          "begin": "(?:^|(?<=[;\\[{])|(?<=public |private |protected ))[ \\t]*((?:::)?(?:if|for|foreach|lmap|while|switch|break|continue|return|error|catch|try|throw|yield|yieldto|tailcall|exit))(?![-\\w:.@])",
+          "beginCaptures": {
+            "1": {
+              "name": "keyword.control.tcl"
+            }
+          },
+          "end": "(?=[;\\]}])|(?<![\\\\\\n])$",
+          "patterns": [
+            {
+              "include": "#arguments"
+            }
+          ]
+        },
+        {
+          "begin": "(?:^|(?<=[;\\[{])|(?<=public |private |protected ))[ \\t]*((?:::)?(?:global|upvar|uplevel|variable|namespace|package|source|apply|coroutine|rename|interp))(?![-\\w:.@])",
+          "beginCaptures": {
+            "1": {
+              "name": "keyword.other.tcl"
+            }
+          },
+          "end": "(?=[;\\]}])|(?<![\\\\\\n])$",
+          "patterns": [
+            {
+              "include": "#arguments"
+            }
+          ]
+        },
+        {
+          "match": "(?:^|(?<=[;\\[{])|(?<=public |private |protected ))[ \\t]*(public|private|protected)(?![-\\w:.@])",
+          "captures": {
+            "1": {
+              "name": "keyword.other.oo.tcl"
+            }
+          }
+        },
+        {
+          "begin": "(?:^|(?<=[;\\[{])|(?<=public |private |protected ))[ \\t]*(oo::class|oo::define|oo::objdefine|oo::object|oo::copy|oo::abstract|oo::singleton|oo::configurable|oo::Slot|self|next|nextto|my|method|constructor|destructor|classvariable|link|callback|mymethod|initialise|initialize|definitionnamespace|property|superclass|mixin|filter|forward|unexport|export|deletemethod|renamemethod|itcl::class|itcl::body|itcl::configbody|itcl::code|itcl::scope|itcl::delete|itcl::find|itcl::local|inherit|common)(?![-\\w:.@])",
+          "beginCaptures": {
+            "1": {
+              "name": "keyword.other.oo.tcl"
+            }
+          },
+          "end": "(?=[;\\]}])|(?<![\\\\\\n])$",
+          "patterns": [
+            {
+              "include": "#arguments"
+            }
+          ]
+        }
+      ]
+    },
+    "control-clause": {
+      "name": "keyword.control.tcl",
+      "match": "(?:(?:^|(?<=[;\\[{])|(?<=public |private |protected ))[ \\t]*)?(?<![-\\w$:.@])(?:then|elseif|else|on|trap|finally)(?![-\\w:.@])"
+    },
+    "builtins": {
+      "begin": "(?:^|(?<=[;\\[{])|(?<=public |private |protected ))[ \\t]*((?:::)?(?:after|append|array|binary|cd|chan|clock|close|concat|dict|encoding|eof|eval|exec|expr|fblocked|fconfigure|fcopy|file|fileevent|flush|format|gets|glob|incr|info|join|lappend|lassign|lindex|linsert|list|llength|lrange|lrepeat|lreplace|lreverse|lsearch|lset|lsort|open|pid|puts|pwd|read|regexp|regsub|scan|seek|set|socket|split|string|subst|tell|time|trace|unset|update|vwait|zlib|unknown|auto_execok|auto_load|auto_mkindex|history|load|parray|pkg_mkIndex|refchan|tcl_findLibrary|dom|domDoc|domNode|tdom|expat))(?![-\\w:.@])",
+      "beginCaptures": {
+        "1": {
+          "name": "keyword.control.builtin.tcl"
+        }
+      },
+      "end": "(?=[;\\]}])|(?<![\\\\\\n])$",
+      "patterns": [
+        {
+          "include": "#arguments"
+        }
+      ]
+    },
+    "tk": {
+      "patterns": [
+        {
+          "begin": "(?:^|(?<=[;\\[{])|(?<=public |private |protected ))[ \\t]*((?:::)?(?:button|canvas|checkbutton|entry|frame|label|labelframe|listbox|menu|menubutton|message|panedwindow|radiobutton|scale|scrollbar|spinbox|text|toplevel|ttk::button|ttk::checkbutton|ttk::combobox|ttk::entry|ttk::frame|ttk::label|ttk::labelframe|ttk::menubutton|ttk::notebook|ttk::panedwindow|ttk::progressbar|ttk::radiobutton|ttk::scale|ttk::scrollbar|ttk::separator|ttk::sizegrip|ttk::spinbox|ttk::treeview))(?![-\\w:.@])",
+          "beginCaptures": {
+            "1": {
+              "name": "support.class.widget.tk"
+            }
+          },
+          "end": "(?=[;\\]}])|(?<![\\\\\\n])$",
+          "patterns": [
+            {
+              "include": "#arguments"
+            }
+          ]
+        },
+        {
+          "begin": "(?:^|(?<=[;\\[{])|(?<=public |private |protected ))[ \\t]*((?:::)?(?:pack|grid|place|bind|bindtags|bell|clipboard|destroy|event|focus|font|grab|image|lower|raise|option|selection|send|tk|tkwait|winfo|wm|tk_messageBox|tk_getOpenFile|tk_getSaveFile|tk_chooseColor|tk_chooseDirectory|tk_popup|tk_dialog|tk_optionMenu|tk_setPalette|tk_bisque|tk_focusNext|tk_focusPrev|ttk::style|ttk::setTheme|ttk::themes))(?![-\\w:.@])",
+          "beginCaptures": {
+            "1": {
+              "name": "support.function.tk"
+            }
+          },
+          "end": "(?=[;\\]}])|(?<![\\\\\\n])$",
+          "patterns": [
+            {
+              "include": "#arguments"
+            }
+          ]
+        }
+      ]
+    },
+    "other-command": {
+      "begin": "(?:^|(?<=[;\\[{])|(?<=public |private |protected ))[ \\t]*(?=[^\\s#;\\]}\\\\])",
+      "beginCaptures": {},
+      "end": "(?=[;\\]}])|(?<![\\\\\\n])$",
+      "patterns": [
+        {
+          "include": "#arguments"
+        }
+      ]
+    },
+    "arguments": {
+      "patterns": [
+        {
+          "include": "#line-continuation"
+        },
+        {
+          "include": "#control-clause"
+        },
+        {
+          "include": "#variable"
+        },
+        {
+          "include": "#command-substitution"
+        },
+        {
+          "include": "#string"
+        },
+        {
+          "include": "#expr-braces"
+        },
+        {
+          "include": "#braces"
+        },
+        {
+          "include": "#escape"
+        },
+        {
+          "include": "#tk-event"
+        },
+        {
+          "include": "#widget-path"
+        },
+        {
+          "include": "#option"
+        }
+      ]
+    },
+    "ensembles": {
+      "patterns": [
+        {
+          "begin": "(?:^|(?<=[;\\[{])|(?<=public |private |protected ))[ \\t]*((?:::)?string)[ \\t]+(bytelength|cat|compare|equal|first|index|insert|is|last|length|map|match|range|repeat|replace|reverse|tolower|totitle|toupper|trim|trimleft|trimright|wordend|wordstart)(?![-\\w:.@])",
+          "beginCaptures": {
+            "1": {
+              "name": "keyword.control.builtin.tcl"
+            },
+            "2": {
+              "name": "entity.name.function.subcommand.tcl"
+            }
+          },
+          "end": "(?=[;\\]}])|(?<![\\\\\\n])$",
+          "patterns": [
+            {
+              "include": "#arguments"
+            }
+          ]
+        },
+        {
+          "begin": "(?:^|(?<=[;\\[{])|(?<=public |private |protected ))[ \\t]*((?:::)?dict)[ \\t]+(append|create|exists|filter|for|get|getdef|getwithdefault|incr|info|keys|lappend|map|merge|remove|replace|set|size|unset|update|values|with)(?![-\\w:.@])",
+          "beginCaptures": {
+            "1": {
+              "name": "keyword.control.builtin.tcl"
+            },
+            "2": {
+              "name": "entity.name.function.subcommand.tcl"
+            }
+          },
+          "end": "(?=[;\\]}])|(?<![\\\\\\n])$",
+          "patterns": [
+            {
+              "include": "#arguments"
+            }
+          ]
+        },
+        {
+          "begin": "(?:^|(?<=[;\\[{])|(?<=public |private |protected ))[ \\t]*((?:::)?array)[ \\t]+(anymore|default|donesearch|exists|for|get|names|nextelement|set|size|startsearch|statistics|unset)(?![-\\w:.@])",
+          "beginCaptures": {
+            "1": {
+              "name": "keyword.control.builtin.tcl"
+            },
+            "2": {
+              "name": "entity.name.function.subcommand.tcl"
+            }
+          },
+          "end": "(?=[;\\]}])|(?<![\\\\\\n])$",
+          "patterns": [
+            {
+              "include": "#arguments"
+            }
+          ]
+        },
+        {
+          "begin": "(?:^|(?<=[;\\[{])|(?<=public |private |protected ))[ \\t]*((?:::)?info)[ \\t]+(args|body|class|cmdcount|cmdtype|commands|complete|constant|consts|coroutine|default|errorstack|exists|frame|functions|globals|hostname|level|library|loaded|locals|nameofexecutable|object|patchlevel|procs|script|sharedlibextension|tclversion|vars)(?![-\\w:.@])",
+          "beginCaptures": {
+            "1": {
+              "name": "keyword.control.builtin.tcl"
+            },
+            "2": {
+              "name": "entity.name.function.subcommand.tcl"
+            }
+          },
+          "end": "(?=[;\\]}])|(?<![\\\\\\n])$",
+          "patterns": [
+            {
+              "include": "#arguments"
+            }
+          ]
+        },
+        {
+          "begin": "(?:^|(?<=[;\\[{])|(?<=public |private |protected ))[ \\t]*((?:::)?file)[ \\t]+(atime|attributes|channels|copy|delete|dirname|executable|exists|extension|home|isdirectory|isfile|join|link|lstat|mkdir|mtime|nativename|normalize|owned|pathtype|readable|readlink|rename|rootname|separator|size|split|stat|system|tail|tempdir|tempfile|tildeexpand|type|volumes|writable)(?![-\\w:.@])",
+          "beginCaptures": {
+            "1": {
+              "name": "keyword.control.builtin.tcl"
+            },
+            "2": {
+              "name": "entity.name.function.subcommand.tcl"
+            }
+          },
+          "end": "(?=[;\\]}])|(?<![\\\\\\n])$",
+          "patterns": [
+            {
+              "include": "#arguments"
+            }
+          ]
+        },
+        {
+          "begin": "(?:^|(?<=[;\\[{])|(?<=public |private |protected ))[ \\t]*((?:::)?chan)[ \\t]+(blocked|close|configure|copy|create|eof|event|flush|gets|names|pending|pipe|pop|postevent|push|puts|read|seek|tell|truncate)(?![-\\w:.@])",
+          "beginCaptures": {
+            "1": {
+              "name": "keyword.control.builtin.tcl"
+            },
+            "2": {
+              "name": "entity.name.function.subcommand.tcl"
+            }
+          },
+          "end": "(?=[;\\]}])|(?<![\\\\\\n])$",
+          "patterns": [
+            {
+              "include": "#arguments"
+            }
+          ]
+        },
+        {
+          "begin": "(?:^|(?<=[;\\[{])|(?<=public |private |protected ))[ \\t]*((?:::)?clock)[ \\t]+(add|clicks|format|microseconds|milliseconds|scan|seconds)(?![-\\w:.@])",
+          "beginCaptures": {
+            "1": {
+              "name": "keyword.control.builtin.tcl"
+            },
+            "2": {
+              "name": "entity.name.function.subcommand.tcl"
+            }
+          },
+          "end": "(?=[;\\]}])|(?<![\\\\\\n])$",
+          "patterns": [
+            {
+              "include": "#arguments"
+            }
+          ]
+        },
+        {
+          "begin": "(?:^|(?<=[;\\[{])|(?<=public |private |protected ))[ \\t]*((?:::)?binary)[ \\t]+(decode|encode|format|scan)(?![-\\w:.@])",
+          "beginCaptures": {
+            "1": {
+              "name": "keyword.control.builtin.tcl"
+            },
+            "2": {
+              "name": "entity.name.function.subcommand.tcl"
+            }
+          },
+          "end": "(?=[;\\]}])|(?<![\\\\\\n])$",
+          "patterns": [
+            {
+              "include": "#arguments"
+            }
+          ]
+        },
+        {
+          "begin": "(?:^|(?<=[;\\[{])|(?<=public |private |protected ))[ \\t]*((?:::)?encoding)[ \\t]+(convertfrom|convertto|dirs|names|system)(?![-\\w:.@])",
+          "beginCaptures": {
+            "1": {
+              "name": "keyword.control.builtin.tcl"
+            },
+            "2": {
+              "name": "entity.name.function.subcommand.tcl"
+            }
+          },
+          "end": "(?=[;\\]}])|(?<![\\\\\\n])$",
+          "patterns": [
+            {
+              "include": "#arguments"
+            }
+          ]
+        },
+        {
+          "begin": "(?:^|(?<=[;\\[{])|(?<=public |private |protected ))[ \\t]*((?:::)?trace)[ \\t]+(add|info|remove|variable|vdelete|vinfo)(?![-\\w:.@])",
+          "beginCaptures": {
+            "1": {
+              "name": "keyword.control.builtin.tcl"
+            },
+            "2": {
+              "name": "entity.name.function.subcommand.tcl"
+            }
+          },
+          "end": "(?=[;\\]}])|(?<![\\\\\\n])$",
+          "patterns": [
+            {
+              "include": "#arguments"
+            }
+          ]
+        },
+        {
+          "begin": "(?:^|(?<=[;\\[{])|(?<=public |private |protected ))[ \\t]*((?:::)?zlib)[ \\t]+(adler32|compress|crc32|decompress|deflate|gunzip|gzip|inflate|push|stream)(?![-\\w:.@])",
+          "beginCaptures": {
+            "1": {
+              "name": "keyword.control.builtin.tcl"
+            },
+            "2": {
+              "name": "entity.name.function.subcommand.tcl"
+            }
+          },
+          "end": "(?=[;\\]}])|(?<![\\\\\\n])$",
+          "patterns": [
+            {
+              "include": "#arguments"
+            }
+          ]
+        },
+        {
+          "begin": "(?:^|(?<=[;\\[{])|(?<=public |private |protected ))[ \\t]*((?:::)?after)[ \\t]+(cancel|idle|info)(?![-\\w:.@])",
+          "beginCaptures": {
+            "1": {
+              "name": "keyword.control.builtin.tcl"
+            },
+            "2": {
+              "name": "entity.name.function.subcommand.tcl"
+            }
+          },
+          "end": "(?=[;\\]}])|(?<![\\\\\\n])$",
+          "patterns": [
+            {
+              "include": "#arguments"
+            }
+          ]
+        },
+        {
+          "begin": "(?:^|(?<=[;\\[{])|(?<=public |private |protected ))[ \\t]*((?:::)?update)[ \\t]+(idletasks)(?![-\\w:.@])",
+          "beginCaptures": {
+            "1": {
+              "name": "keyword.control.builtin.tcl"
+            },
+            "2": {
+              "name": "entity.name.function.subcommand.tcl"
+            }
+          },
+          "end": "(?=[;\\]}])|(?<![\\\\\\n])$",
+          "patterns": [
+            {
+              "include": "#arguments"
+            }
+          ]
+        },
+        {
+          "begin": "(?:^|(?<=[;\\[{])|(?<=public |private |protected ))[ \\t]*((?:::)?dom)[ \\t]+(parse|createDocument|createDocumentNS|createDocumentNode|createNodeCmd|attachDocument|detachDocument|setResultEncoding|setStoreLineColumn|setNameCheck|setTextCheck|setObjectCommands|isName|isNCName|isQName|isCharData|isBMPCharData|isComment|isCDATA|isPIName|isPIValue|isHTML5CustomName|clearString|featureinfo|fromScriptContext)(?![-\\w:.@])",
+          "beginCaptures": {
+            "1": {
+              "name": "keyword.control.builtin.tcl"
+            },
+            "2": {
+              "name": "entity.name.function.subcommand.tcl"
+            }
+          },
+          "end": "(?=[;\\]}])|(?<![\\\\\\n])$",
+          "patterns": [
+            {
+              "include": "#arguments"
+            }
+          ]
+        },
+        {
+          "begin": "(?:^|(?<=[;\\[{])|(?<=public |private |protected ))[ \\t]*((?:::)?self)[ \\t]+(call|caller|class|filter|method|namespace|next|object|target)(?![-\\w:.@])",
+          "beginCaptures": {
+            "1": {
+              "name": "keyword.other.oo.tcl"
+            },
+            "2": {
+              "name": "entity.name.function.subcommand.tcl"
+            }
+          },
+          "end": "(?=[;\\]}])|(?<![\\\\\\n])$",
+          "patterns": [
+            {
+              "include": "#arguments"
+            }
+          ]
+        },
+        {
+          "begin": "(?:^|(?<=[;\\[{])|(?<=public |private |protected ))[ \\t]*((?:::)?namespace)[ \\t]+(children|code|current|delete|ensemble|eval|exists|export|forget|import|inscope|origin|parent|path|qualifiers|tail|unknown|upvar|which)(?![-\\w:.@])",
+          "beginCaptures": {
+            "1": {
+              "name": "keyword.other.tcl"
+            },
+            "2": {
+              "name": "entity.name.function.subcommand.tcl"
+            }
+          },
+          "end": "(?=[;\\]}])|(?<![\\\\\\n])$",
+          "patterns": [
+            {
+              "include": "#arguments"
+            }
+          ]
+        },
+        {
+          "begin": "(?:^|(?<=[;\\[{])|(?<=public |private |protected ))[ \\t]*((?:::)?package)[ \\t]+(forget|ifneeded|names|present|prefer|provide|require|unknown|vcompare|versions|vsatisfies)(?![-\\w:.@])",
+          "beginCaptures": {
+            "1": {
+              "name": "keyword.other.tcl"
+            },
+            "2": {
+              "name": "entity.name.function.subcommand.tcl"
+            }
+          },
+          "end": "(?=[;\\]}])|(?<![\\\\\\n])$",
+          "patterns": [
+            {
+              "include": "#arguments"
+            }
+          ]
+        },
+        {
+          "begin": "(?:^|(?<=[;\\[{])|(?<=public |private |protected ))[ \\t]*((?:::)?interp)[ \\t]+(alias|aliases|bgerror|cancel|children|create|debug|delete|eval|exists|expose|hidden|hide|invokehidden|issafe|limit|marktrusted|recursionlimit|share|slaves|target|transfer)(?![-\\w:.@])",
+          "beginCaptures": {
+            "1": {
+              "name": "keyword.other.tcl"
+            },
+            "2": {
+              "name": "entity.name.function.subcommand.tcl"
+            }
+          },
+          "end": "(?=[;\\]}])|(?<![\\\\\\n])$",
+          "patterns": [
+            {
+              "include": "#arguments"
+            }
+          ]
+        },
+        {
+          "begin": "(?:^|(?<=[;\\[{])|(?<=public |private |protected ))[ \\t]*((?:::)?winfo)[ \\t]+(atom|atomname|cells|children|class|colormapfull|containing|depth|exists|fpixels|geometry|height|id|interps|ismapped|manager|name|parent|pathname|pixels|pointerx|pointerxy|pointery|reqheight|reqwidth|rgb|rootx|rooty|screen|screencells|screendepth|screenheight|screenmmheight|screenmmwidth|screenvisual|screenwidth|server|toplevel|viewable|visual|visualid|visualsavailable|vrootheight|vrootwidth|vrootx|vrooty|width|x|y)(?![-\\w:.@])",
+          "beginCaptures": {
+            "1": {
+              "name": "support.function.tk"
+            },
+            "2": {
+              "name": "entity.name.function.subcommand.tcl"
+            }
+          },
+          "end": "(?=[;\\]}])|(?<![\\\\\\n])$",
+          "patterns": [
+            {
+              "include": "#arguments"
+            }
+          ]
+        },
+        {
+          "begin": "(?:^|(?<=[;\\[{])|(?<=public |private |protected ))[ \\t]*((?:::)?wm)[ \\t]+(aspect|attributes|client|colormapwindows|command|deiconify|focusmodel|forget|frame|geometry|grid|group|iconbitmap|iconify|iconmask|iconname|iconphoto|iconposition|iconwindow|manage|maxsize|minsize|overrideredirect|positionfrom|protocol|resizable|sizefrom|stackorder|state|title|transient|withdraw)(?![-\\w:.@])",
+          "beginCaptures": {
+            "1": {
+              "name": "support.function.tk"
+            },
+            "2": {
+              "name": "entity.name.function.subcommand.tcl"
+            }
+          },
+          "end": "(?=[;\\]}])|(?<![\\\\\\n])$",
+          "patterns": [
+            {
+              "include": "#arguments"
+            }
+          ]
+        },
+        {
+          "begin": "(?:^|(?<=[;\\[{])|(?<=public |private |protected ))[ \\t]*((?:::)?font)[ \\t]+(actual|configure|create|delete|families|measure|metrics|names)(?![-\\w:.@])",
+          "beginCaptures": {
+            "1": {
+              "name": "support.function.tk"
+            },
+            "2": {
+              "name": "entity.name.function.subcommand.tcl"
+            }
+          },
+          "end": "(?=[;\\]}])|(?<![\\\\\\n])$",
+          "patterns": [
+            {
+              "include": "#arguments"
+            }
+          ]
+        },
+        {
+          "begin": "(?:^|(?<=[;\\[{])|(?<=public |private |protected ))[ \\t]*((?:::)?image)[ \\t]+(create|delete|height|inuse|names|type|types|width)(?![-\\w:.@])",
+          "beginCaptures": {
+            "1": {
+              "name": "support.function.tk"
+            },
+            "2": {
+              "name": "entity.name.function.subcommand.tcl"
+            }
+          },
+          "end": "(?=[;\\]}])|(?<![\\\\\\n])$",
+          "patterns": [
+            {
+              "include": "#arguments"
+            }
+          ]
+        },
+        {
+          "begin": "(?:^|(?<=[;\\[{])|(?<=public |private |protected ))[ \\t]*((?:::)?event)[ \\t]+(add|delete|generate|info)(?![-\\w:.@])",
+          "beginCaptures": {
+            "1": {
+              "name": "support.function.tk"
+            },
+            "2": {
+              "name": "entity.name.function.subcommand.tcl"
+            }
+          },
+          "end": "(?=[;\\]}])|(?<![\\\\\\n])$",
+          "patterns": [
+            {
+              "include": "#arguments"
+            }
+          ]
+        },
+        {
+          "begin": "(?:^|(?<=[;\\[{])|(?<=public |private |protected ))[ \\t]*((?:::)?grab)[ \\t]+(current|release|set|status)(?![-\\w:.@])",
+          "beginCaptures": {
+            "1": {
+              "name": "support.function.tk"
+            },
+            "2": {
+              "name": "entity.name.function.subcommand.tcl"
+            }
+          },
+          "end": "(?=[;\\]}])|(?<![\\\\\\n])$",
+          "patterns": [
+            {
+              "include": "#arguments"
+            }
+          ]
+        },
+        {
+          "begin": "(?:^|(?<=[;\\[{])|(?<=public |private |protected ))[ \\t]*((?:::)?tk)[ \\t]+(appname|busy|caret|fontchooser|inactive|print|scaling|sysnotify|systray|useinputmethods|windowingsystem)(?![-\\w:.@])",
+          "beginCaptures": {
+            "1": {
+              "name": "support.function.tk"
+            },
+            "2": {
+              "name": "entity.name.function.subcommand.tcl"
+            }
+          },
+          "end": "(?=[;\\]}])|(?<![\\\\\\n])$",
+          "patterns": [
+            {
+              "include": "#arguments"
+            }
+          ]
+        },
+        {
+          "begin": "(?:^|(?<=[;\\[{])|(?<=public |private |protected ))[ \\t]*((?:::)?ttk::style)[ \\t]+(configure|element|layout|lookup|map|theme)(?![-\\w:.@])",
+          "beginCaptures": {
+            "1": {
+              "name": "support.function.tk"
+            },
+            "2": {
+              "name": "entity.name.function.subcommand.tcl"
+            }
+          },
+          "end": "(?=[;\\]}])|(?<![\\\\\\n])$",
+          "patterns": [
+            {
+              "include": "#arguments"
+            }
+          ]
+        },
+        {
+          "begin": "(?:^|(?<=[;\\[{])|(?<=public |private |protected ))[ \\t]*((?:::)?pack)[ \\t]+(configure|content|forget|info|propagate|slaves)(?![-\\w:.@])",
+          "beginCaptures": {
+            "1": {
+              "name": "support.function.tk"
+            },
+            "2": {
+              "name": "entity.name.function.subcommand.tcl"
+            }
+          },
+          "end": "(?=[;\\]}])|(?<![\\\\\\n])$",
+          "patterns": [
+            {
+              "include": "#arguments"
+            }
+          ]
+        },
+        {
+          "begin": "(?:^|(?<=[;\\[{])|(?<=public |private |protected ))[ \\t]*((?:::)?grid)[ \\t]+(anchor|bbox|columnconfigure|configure|content|forget|info|location|propagate|remove|rowconfigure|size|slaves)(?![-\\w:.@])",
+          "beginCaptures": {
+            "1": {
+              "name": "support.function.tk"
+            },
+            "2": {
+              "name": "entity.name.function.subcommand.tcl"
+            }
+          },
+          "end": "(?=[;\\]}])|(?<![\\\\\\n])$",
+          "patterns": [
+            {
+              "include": "#arguments"
+            }
+          ]
+        },
+        {
+          "begin": "(?:^|(?<=[;\\[{])|(?<=public |private |protected ))[ \\t]*((?:::)?place)[ \\t]+(configure|content|forget|info|slaves)(?![-\\w:.@])",
+          "beginCaptures": {
+            "1": {
+              "name": "support.function.tk"
+            },
+            "2": {
+              "name": "entity.name.function.subcommand.tcl"
+            }
+          },
+          "end": "(?=[;\\]}])|(?<![\\\\\\n])$",
+          "patterns": [
+            {
+              "include": "#arguments"
+            }
+          ]
+        },
+        {
+          "begin": "(?:^|(?<=[;\\[{])|(?<=public |private |protected ))[ \\t]*((?:::)?clipboard)[ \\t]+(append|clear|get)(?![-\\w:.@])",
+          "beginCaptures": {
+            "1": {
+              "name": "support.function.tk"
+            },
+            "2": {
+              "name": "entity.name.function.subcommand.tcl"
+            }
+          },
+          "end": "(?=[;\\]}])|(?<![\\\\\\n])$",
+          "patterns": [
+            {
+              "include": "#arguments"
+            }
+          ]
+        },
+        {
+          "begin": "(?:^|(?<=[;\\[{])|(?<=public |private |protected ))[ \\t]*((?:::)?selection)[ \\t]+(clear|get|handle|own)(?![-\\w:.@])",
+          "beginCaptures": {
+            "1": {
+              "name": "support.function.tk"
+            },
+            "2": {
+              "name": "entity.name.function.subcommand.tcl"
+            }
+          },
+          "end": "(?=[;\\]}])|(?<![\\\\\\n])$",
+          "patterns": [
+            {
+              "include": "#arguments"
+            }
+          ]
+        },
+        {
+          "begin": "(?:^|(?<=[;\\[{])|(?<=public |private |protected ))[ \\t]*((?:::)?option)[ \\t]+(add|clear|get|readfile)(?![-\\w:.@])",
+          "beginCaptures": {
+            "1": {
+              "name": "support.function.tk"
+            },
+            "2": {
+              "name": "entity.name.function.subcommand.tcl"
+            }
+          },
+          "end": "(?=[;\\]}])|(?<![\\\\\\n])$",
+          "patterns": [
+            {
+              "include": "#arguments"
+            }
+          ]
+        }
+      ]
+    },
+    "variable-commands": {
+      "patterns": [
+        {
+          "begin": "(?:^|(?<=[;\\[{])|(?<=public |private |protected ))[ \\t]*((?:::)?(?:set|incr|append|lappend|lset))[ \\t]+((?:::)?[A-Za-z_][A-Za-z0-9_]*(?:::[A-Za-z0-9_]+)*)(?=[ \\t(]|$)",
+          "beginCaptures": {
+            "1": {
+              "name": "keyword.control.builtin.tcl"
+            },
+            "2": {
+              "name": "variable.tcl"
+            }
+          },
+          "end": "(?=[;\\]}])|(?<![\\\\\\n])$",
+          "patterns": [
+            {
+              "include": "#arguments"
+            }
+          ]
+        },
+        {
+          "begin": "(?:^|(?<=[;\\[{])|(?<=public |private |protected ))[ \\t]*((?:::)?(?:unset|lassign))(?![-\\w:.@])",
+          "beginCaptures": {
+            "1": {
+              "name": "keyword.control.builtin.tcl"
+            }
+          },
+          "end": "(?=[;\\]}])|(?<![\\\\\\n])$",
+          "patterns": [
+            {
+              "include": "#variable-name"
+            },
+            {
+              "include": "#arguments"
+            }
+          ]
+        },
+        {
+          "begin": "(?:^|(?<=[;\\[{])|(?<=public |private |protected ))[ \\t]*((?:::)?(?:variable|global))(?![-\\w:.@])",
+          "beginCaptures": {
+            "1": {
+              "name": "keyword.other.tcl"
+            }
+          },
+          "end": "(?=[;\\]}])|(?<![\\\\\\n])$",
+          "patterns": [
+            {
+              "include": "#variable-name"
+            },
+            {
+              "include": "#arguments"
+            }
+          ]
+        },
+        {
+          "begin": "(?:^|(?<=[;\\[{])|(?<=public |private |protected ))[ \\t]*(classvariable)(?![-\\w:.@])",
+          "beginCaptures": {
+            "1": {
+              "name": "keyword.other.oo.tcl"
+            }
+          },
+          "end": "(?=[;\\]}])|(?<![\\\\\\n])$",
+          "patterns": [
+            {
+              "include": "#variable-name"
+            },
+            {
+              "include": "#arguments"
+            }
+          ]
+        },
+        {
+          "begin": "(?:^|(?<=[;\\[{])|(?<=public |private |protected ))[ \\t]*((?:::)?(?:foreach|lmap))[ \\t]+((?:::)?[A-Za-z_][A-Za-z0-9_]*(?:::[A-Za-z0-9_]+)*|\\{[^{}]*\\})(?=[ \\t]|$)",
+          "beginCaptures": {
+            "1": {
+              "name": "keyword.control.tcl"
+            },
+            "2": {
+              "patterns": [
+                {
+                  "include": "#variable-name"
+                }
+              ]
+            }
+          },
+          "end": "(?=[;\\]}])|(?<![\\\\\\n])$",
+          "patterns": [
+            {
+              "include": "#arguments"
+            }
+          ]
+        },
+        {
+          "begin": "(?:^|(?<=[;\\[{])|(?<=public |private |protected ))[ \\t]*((?:::)?array)[ \\t]+(anymore|default|donesearch|exists|for|get|names|nextelement|set|size|startsearch|statistics|unset)[ \\t]+((?:::)?[A-Za-z_][A-Za-z0-9_]*(?:::[A-Za-z0-9_]+)*)(?=[ \\t(]|$)",
+          "beginCaptures": {
+            "1": {
+              "name": "keyword.control.builtin.tcl"
+            },
+            "2": {
+              "name": "entity.name.function.subcommand.tcl"
+            },
+            "3": {
+              "name": "variable.tcl"
+            }
+          },
+          "end": "(?=[;\\]}])|(?<![\\\\\\n])$",
+          "patterns": [
+            {
+              "include": "#arguments"
+            }
+          ]
+        },
+        {
+          "begin": "(?:^|(?<=[;\\[{])|(?<=public |private |protected ))[ \\t]*((?:::)?info)[ \\t]+(exists)[ \\t]+((?:::)?[A-Za-z_][A-Za-z0-9_]*(?:::[A-Za-z0-9_]+)*)(?=[ \\t(]|$)",
+          "beginCaptures": {
+            "1": {
+              "name": "keyword.control.builtin.tcl"
+            },
+            "2": {
+              "name": "entity.name.function.subcommand.tcl"
+            },
+            "3": {
+              "name": "variable.tcl"
+            }
+          },
+          "end": "(?=[;\\]}])|(?<![\\\\\\n])$",
+          "patterns": [
+            {
+              "include": "#arguments"
+            }
+          ]
+        }
+      ]
+    },
+    "variable-name": {
+      "name": "variable.tcl",
+      "match": "(?<![^ \\t{])(?!-)(?:::)?[A-Za-z_][A-Za-z0-9_]*(?:::[A-Za-z0-9_]+)*(?=[ \\t}]|$|[;\\]])"
+    },
+    "tdom-method": {
+      "patterns": [
+        {
+          "begin": "(?:^|(?<=[;\\[{])|(?<=public |private |protected ))[ \\t]*(\\$)((?:::)?[A-Za-z_][A-Za-z0-9_]*(?:::[A-Za-z0-9_]+)*)[ \\t]+(documentElement|getElementsByTagName|getElementsByTagNameNS|getElementById|createElement|createElementNS|createCDATASection|createTextNode|createComment|createProcessingInstruction|createDocumentFragment|importNode|renameNode|getDefaultOutputMethod|publicId|systemId|internalSubset|indent|omit-xml-declaration|encoding|standalone|mediaType|cdataSectionElements|selectNodesNamespaces|deleteXPathCache|toXSLTcmd|transform|xslt|nodeType|nodeName|nodeValue|hasChildNodes|childNodes|childNodesLive|parentNode|firstChild|lastChild|nextSibling|previousSibling|ownerDocument|hasAttribute|getAttribute|setAttribute|attributes|attributeNames|removeAttribute|hasAttributeNS|getAttributeNS|setAttributeNS|removeAttributeNS|appendChild|insertBefore|replaceChild|removeChild|delete|cloneNode|appendFromList|appendFromScript|insertBeforeFromScript|appendXML|selectNodes|find|child|descendant|ancestor|fsibling|psibling|root|target|data|text|prefix|namespaceURI|getBaseURI|baseURI|localName|getLine|getColumn|getByteIndex|asList|asXML|asCanonicalXML|asHTML|asText|asJSON|asTclValue|jsonType|toXPath|disableOutputEscaping|precedes|normalize|simpleTranslate|@[\\w:-]+)(?![-\\w:.@])",
+          "beginCaptures": {
+            "1": {
+              "name": "support.type.variable.indicator.tcl punctuation.definition.variable.tcl"
+            },
+            "2": {
+              "name": "variable.tcl"
+            },
+            "3": {
+              "name": "entity.name.function.subcommand.tcl"
+            }
+          },
+          "end": "(?=[;\\]}])|(?<![\\\\\\n])$",
+          "patterns": [
+            {
+              "include": "#arguments"
+            }
+          ]
+        },
+        {
+          "begin": "(?:^|(?<=[;\\[{])|(?<=public |private |protected ))[ \\t]*((?:::)?dom(?:Doc|Node))[ \\t]+(\\$(?:::)?[A-Za-z_][A-Za-z0-9_]*(?:::[A-Za-z0-9_]+)*(?:\\([^)\\s]*\\))?|\\[[^\\[\\]]*\\]|\\{[^{}]*\\}|[^\\s{}\\[\\]\";$\\\\]+)[ \\t]+(documentElement|getElementsByTagName|getElementsByTagNameNS|getElementById|createElement|createElementNS|createCDATASection|createTextNode|createComment|createProcessingInstruction|createDocumentFragment|importNode|renameNode|getDefaultOutputMethod|publicId|systemId|internalSubset|indent|omit-xml-declaration|encoding|standalone|mediaType|cdataSectionElements|selectNodesNamespaces|deleteXPathCache|toXSLTcmd|transform|xslt|nodeType|nodeName|nodeValue|hasChildNodes|childNodes|childNodesLive|parentNode|firstChild|lastChild|nextSibling|previousSibling|ownerDocument|hasAttribute|getAttribute|setAttribute|attributes|attributeNames|removeAttribute|hasAttributeNS|getAttributeNS|setAttributeNS|removeAttributeNS|appendChild|insertBefore|replaceChild|removeChild|delete|cloneNode|appendFromList|appendFromScript|insertBeforeFromScript|appendXML|selectNodes|find|child|descendant|ancestor|fsibling|psibling|root|target|data|text|prefix|namespaceURI|getBaseURI|baseURI|localName|getLine|getColumn|getByteIndex|asList|asXML|asCanonicalXML|asHTML|asText|asJSON|asTclValue|jsonType|toXPath|disableOutputEscaping|precedes|normalize|simpleTranslate|@[\\w:-]+)(?![-\\w:.@])",
+          "beginCaptures": {
+            "1": {
+              "name": "keyword.control.builtin.tcl"
+            },
+            "2": {
+              "patterns": [
+                {
+                  "include": "#arguments"
+                }
+              ]
+            },
+            "3": {
+              "name": "entity.name.function.subcommand.tcl"
+            }
+          },
+          "end": "(?=[;\\]}])|(?<![\\\\\\n])$",
+          "patterns": [
+            {
+              "include": "#arguments"
+            }
+          ]
+        }
+      ]
+    },
+    "info-oo": {
+      "begin": "(?:^|(?<=[;\\[{])|(?<=public |private |protected ))[ \\t]*((?:::)?info)[ \\t]+(object|class)[ \\t]+(call|class|constructor|creator|definition|definitionnamespace|destructor|filters|forward|instances|isa|methods|methodtype|mixins|namespace|properties|subclasses|superclasses|variables|vars)(?![-\\w:.@])",
+      "beginCaptures": {
+        "1": {
+          "name": "keyword.control.builtin.tcl"
+        },
+        "2": {
+          "name": "entity.name.function.subcommand.tcl"
+        },
+        "3": {
+          "name": "entity.name.function.subcommand.tcl"
+        }
+      },
+      "end": "(?=[;\\]}])|(?<![\\\\\\n])$",
+      "patterns": [
+        {
+          "include": "#arguments"
+        }
+      ]
+    },
+    "my-variable": {
+      "begin": "(?:^|(?<=[;\\[{])|(?<=public |private |protected ))[ \\t]*(my)[ \\t]+(variable)(?![-\\w:.@])",
+      "beginCaptures": {
+        "1": {
+          "name": "keyword.other.oo.tcl"
+        },
+        "2": {
+          "name": "entity.name.function.method.tcl"
+        }
+      },
+      "end": "(?=[;\\]}])|(?<![\\\\\\n])$",
+      "patterns": [
+        {
+          "include": "#variable-name"
+        },
+        {
+          "include": "#arguments"
+        }
+      ]
+    },
+    "my-call": {
+      "begin": "(?:^|(?<=[;\\[{])|(?<=public |private |protected ))[ \\t]*(my)[ \\t]+([^\\s{}\\[\\]\";$\\\\]+)",
+      "beginCaptures": {
+        "1": {
+          "name": "keyword.other.oo.tcl"
+        },
+        "2": {
+          "name": "entity.name.function.method.tcl"
+        }
+      },
+      "end": "(?=[;\\]}])|(?<![\\\\\\n])$",
+      "patterns": [
+        {
+          "include": "#arguments"
+        }
+      ]
+    },
+    "expr-braces": {
+      "name": "meta.block.tcl meta.expression.tcl",
+      "begin": "(?<=\\bexpr |\\bif |\\belseif |\\bwhile )\\{",
+      "beginCaptures": {
+        "0": {
+          "name": "punctuation.section.block.begin.tcl"
+        }
+      },
+      "end": "\\}",
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.section.block.end.tcl"
+        }
+      },
+      "patterns": [
+        {
+          "include": "#expr-body"
+        }
+      ]
+    },
+    "expr-body": {
+      "patterns": [
+        {
+          "include": "#variable"
+        },
+        {
+          "include": "#command-substitution-in-braces"
+        },
+        {
+          "include": "#string-in-braces"
+        },
+        {
+          "begin": "\\{",
+          "beginCaptures": {
+            "0": {
+              "name": "punctuation.section.block.begin.tcl"
+            }
+          },
+          "end": "\\}",
+          "endCaptures": {
+            "0": {
+              "name": "punctuation.section.block.end.tcl"
+            }
+          },
+          "patterns": [
+            {
+              "include": "#braced-script"
+            }
+          ]
+        },
+        {
+          "include": "#escape"
+        },
+        {
+          "match": "\\b(abs|acos|asin|atan|atan2|bool|ceil|cos|cosh|double|entier|exp|floor|fmod|hypot|int|isqrt|log|log10|max|min|pow|rand|round|sin|sinh|sqrt|srand|tan|tanh|wide)[ \\t]*(?=\\()",
+          "captures": {
+            "1": {
+              "name": "entity.name.function.math.tcl"
+            }
+          }
+        },
+        {
+          "name": "keyword.operator.word.tcl",
+          "match": "(?<![\\w$:.])(?:eq|ne|in|ni)(?![\\w:.])"
+        },
+        {
+          "name": "constant.language.boolean.tcl",
+          "match": "(?<![\\w$:.])(?:true|false|yes|no|on|off)(?![\\w:.(])"
+        },
+        {
+          "name": "support.type.operator.tcl",
+          "match": "\\*\\*|==|!=|<=|>=|<<|>>|&&|\\|\\||[-+*/%<>!~^&|?:]"
+        }
+      ]
+    },
+    "tk-event": {
+      "name": "constant.other.event.tk",
+      "match": "(?<=[\\s{\"])(?:<<[A-Za-z][\\w-]*>>|<[A-Za-z0-9][\\w-]*>)(?=[\\s}\\]\";]|$)"
+    },
+    "bind-percent": {
+      "name": "constant.character.format.placeholder.bind.tk",
+      "match": "%[A-Za-z#%]"
+    },
+    "bind-command": {
+      "name": "meta.bind.tk",
+      "begin": "(?:(?:^|(?<=[;\\[{])|(?<=public |private |protected ))[ \\t]*)?(?<![-\\w$:.@])(bind)(?=[ \\t])",
+      "beginCaptures": {
+        "1": {
+          "name": "support.function.tk"
+        }
+      },
+      "end": "(?=[;\\]}])|(?<![\\\\\\n])$",
+      "patterns": [
+        {
+          "include": "#tk-event"
+        },
+        {
+          "include": "#arguments"
+        }
+      ]
+    },
+    "widget-path": {
+      "patterns": [
+        {
+          "name": "entity.name.tag.widget.tk",
+          "match": "(?<![\\w.$:\\\\])\\.[A-Za-z_][\\w-]*(?:\\.[\\w-]+)*"
+        },
+        {
+          "name": "entity.name.tag.widget.tk",
+          "match": "(?<=[\\s{\"])\\.(?=[\\s}\\]\";]|$)"
+        }
+      ]
+    },
+    "option": {
+      "name": "variable.parameter.option.tcl",
+      "match": "(?<=[\\s{\\[\"])-[A-Za-z][\\w-]*"
+    },
+    "sqlite-call-braced": {
+      "name": "meta.sqlite-call.tcl",
+      "begin": "(?:(?:^|(?<=[;\\[{])|(?<=public |private |protected ))[ \\t]*)?(?:(?<![-\\w$:.@])((?:::)?(?:[A-Za-z_]\\w*::)*[A-Za-z0-9_]*(?:(?<![A-Za-z])db(?![a-z])|db(?![\\w])|(?<![A-Z])D[bB](?![a-z]))[A-Za-z0-9_]*(?![\\w:]))|(\\$)((?:::)?(?:[A-Za-z_]\\w*::)*[A-Za-z0-9_]*(?:(?<![A-Za-z])db(?![a-z])|db(?![\\w])|(?<![A-Z])D[bB](?![a-z]))[A-Za-z0-9_]*(?![\\w:])))[ \\t]+(eval|onecolumn|exists|query|query1)[ \\t]+((?:-[A-Za-z]\\w*[ \\t]+)*)(\\{)",
+      "beginCaptures": {
+        "1": {
+          "name": "entity.name.function.sqlite-handle.tcl"
+        },
+        "2": {
+          "name": "support.type.variable.indicator.tcl punctuation.definition.variable.tcl"
+        },
+        "3": {
+          "name": "variable.sqlite-handle.tcl"
+        },
+        "4": {
+          "name": "support.function.sqlite.tcl"
+        },
+        "5": {
+          "name": "variable.parameter.option.tcl"
+        },
+        "6": {
+          "name": "punctuation.section.embedded.begin.tcl"
+        }
+      },
+      "end": "\\}",
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.section.embedded.end.tcl"
+        }
+      },
+      "contentName": "meta.embedded.block.sql",
+      "patterns": [
+        {
+          "include": "#sql-braced"
+        }
+      ]
+    },
+    "sqlite-call-quoted": {
+      "name": "meta.sqlite-call.tcl",
+      "begin": "(?:(?:^|(?<=[;\\[{])|(?<=public |private |protected ))[ \\t]*)?(?:(?<![-\\w$:.@])((?:::)?(?:[A-Za-z_]\\w*::)*[A-Za-z0-9_]*(?:(?<![A-Za-z])db(?![a-z])|db(?![\\w])|(?<![A-Z])D[bB](?![a-z]))[A-Za-z0-9_]*(?![\\w:]))|(\\$)((?:::)?(?:[A-Za-z_]\\w*::)*[A-Za-z0-9_]*(?:(?<![A-Za-z])db(?![a-z])|db(?![\\w])|(?<![A-Z])D[bB](?![a-z]))[A-Za-z0-9_]*(?![\\w:])))[ \\t]+(eval|onecolumn|exists|query|query1)[ \\t]+((?:-[A-Za-z]\\w*[ \\t]+)*)(\")",
+      "beginCaptures": {
+        "1": {
+          "name": "entity.name.function.sqlite-handle.tcl"
+        },
+        "2": {
+          "name": "support.type.variable.indicator.tcl punctuation.definition.variable.tcl"
+        },
+        "3": {
+          "name": "variable.sqlite-handle.tcl"
+        },
+        "4": {
+          "name": "support.function.sqlite.tcl"
+        },
+        "5": {
+          "name": "variable.parameter.option.tcl"
+        },
+        "6": {
+          "name": "punctuation.definition.string.begin.tcl"
+        }
+      },
+      "end": "\"",
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.definition.string.end.tcl"
+        }
+      },
+      "contentName": "meta.embedded.block.sql",
+      "patterns": [
+        {
+          "include": "#sql-quoted"
+        }
+      ]
+    },
+    "sql-assignment-braced": {
+      "begin": "(?:(?:^|(?<=[;\\[{])|(?<=public |private |protected ))[ \\t]*)?(?<![-\\w$:.@])(set)[ \\t]+((?:::)?[A-Za-z_][A-Za-z0-9_]*(?:::[A-Za-z0-9_]+)*)[ \\t]+(\\{)(?=[ \\t]*(?i:select|insert|update|delete|replace|create|drop|alter|with|pragma|begin|commit|end|rollback|savepoint|release|attach|detach|vacuum|analyze|explain|reindex|values|upsert)\\b)",
+      "beginCaptures": {
+        "1": {
+          "name": "keyword.control.builtin.tcl"
+        },
+        "2": {
+          "name": "variable.tcl"
+        },
+        "3": {
+          "name": "punctuation.section.embedded.begin.tcl"
+        }
+      },
+      "end": "\\}",
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.section.embedded.end.tcl"
+        }
+      },
+      "contentName": "meta.embedded.block.sql",
+      "patterns": [
+        {
+          "include": "#sql-braced"
+        }
+      ]
+    },
+    "sql-assignment-quoted": {
+      "begin": "(?:(?:^|(?<=[;\\[{])|(?<=public |private |protected ))[ \\t]*)?(?<![-\\w$:.@])(set)[ \\t]+((?:::)?[A-Za-z_][A-Za-z0-9_]*(?:::[A-Za-z0-9_]+)*)[ \\t]+(\")(?=[ \\t]*(?i:select|insert|update|delete|replace|create|drop|alter|with|pragma|begin|commit|end|rollback|savepoint|release|attach|detach|vacuum|analyze|explain|reindex|values|upsert)\\b)",
+      "beginCaptures": {
+        "1": {
+          "name": "keyword.control.builtin.tcl"
+        },
+        "2": {
+          "name": "variable.tcl"
+        },
+        "3": {
+          "name": "punctuation.definition.string.begin.tcl"
+        }
+      },
+      "end": "\"",
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.definition.string.end.tcl"
+        }
+      },
+      "contentName": "meta.embedded.block.sql",
+      "patterns": [
+        {
+          "include": "#sql-quoted"
+        }
+      ]
+    },
+    "sql-assignment-multiline": {
+      "patterns": [
+        {
+          "begin": "(?:(?:^|(?<=[;\\[{])|(?<=public |private |protected ))[ \\t]*)?(?<![-\\w$:.@])(set)[ \\t]+((?:::)?(?:[A-Za-z_]\\w*::)*\\w*(?i:sql|query|stmt)\\w*)[ \\t]+(\\{)(?=[ \\t]*$)",
+          "beginCaptures": {
+            "1": {
+              "name": "keyword.control.builtin.tcl"
+            },
+            "2": {
+              "name": "variable.tcl"
+            },
+            "3": {
+              "name": "punctuation.section.embedded.begin.tcl"
+            }
+          },
+          "end": "\\}",
+          "endCaptures": {
+            "0": {
+              "name": "punctuation.section.embedded.end.tcl"
+            }
+          },
+          "contentName": "meta.embedded.block.sql",
+          "patterns": [
+            {
+              "include": "#sql-braced"
+            }
+          ]
+        },
+        {
+          "begin": "(?:(?:^|(?<=[;\\[{])|(?<=public |private |protected ))[ \\t]*)?(?<![-\\w$:.@])(set)[ \\t]+((?:::)?(?:[A-Za-z_]\\w*::)*\\w*(?i:sql|query|stmt)\\w*)[ \\t]+(\")(?=[ \\t]*\\\\?$)",
+          "beginCaptures": {
+            "1": {
+              "name": "keyword.control.builtin.tcl"
+            },
+            "2": {
+              "name": "variable.tcl"
+            },
+            "3": {
+              "name": "punctuation.definition.string.begin.tcl"
+            }
+          },
+          "end": "\"",
+          "endCaptures": {
+            "0": {
+              "name": "punctuation.definition.string.end.tcl"
+            }
+          },
+          "contentName": "meta.embedded.block.sql",
+          "patterns": [
+            {
+              "include": "#sql-quoted"
+            }
+          ]
+        }
+      ]
+    },
+    "sqlite-command": {
+      "patterns": [
+        {
+          "match": "(?:^|(?<=[;\\[{])|(?<=public |private |protected ))[ \\t]*(sqlite3)[ \\t]+((?:::)?[A-Za-z_][A-Za-z0-9_]*(?:::[A-Za-z0-9_]+)*)",
+          "captures": {
+            "1": {
+              "name": "support.function.sqlite.tcl"
+            },
+            "2": {
+              "name": "entity.name.function.sqlite-handle.tcl"
+            }
+          }
+        },
+        {
+          "match": "(?:^|(?<=[;\\[{])|(?<=public |private |protected ))[ \\t]*(?:((?:::)?(?:[A-Za-z_]\\w*::)*[A-Za-z0-9_]*(?:(?<![A-Za-z])db(?![a-z])|db(?![\\w])|(?<![A-Z])D[bB](?![a-z]))[A-Za-z0-9_]*(?![\\w:]))|(\\$)((?:::)?(?:[A-Za-z_]\\w*::)*[A-Za-z0-9_]*(?:(?<![A-Za-z])db(?![a-z])|db(?![\\w])|(?<![A-Z])D[bB](?![a-z]))[A-Za-z0-9_]*(?![\\w:])))[ \\t]+(transaction|close|function|collate|nullvalue|changes|total_changes|last_insert_rowid|busy|timeout|errorcode|backup|restore|incrblob|interrupt|enable_load_extension|cache|authorizer|progress|profile|trace|trace_v2|update_hook|commit_hook|rollback_hook|wal_hook|preupdate|unlock_notify|serialize|deserialize|status|config|version|copy)(?![-\\w:.@])",
+          "captures": {
+            "1": {
+              "name": "entity.name.function.sqlite-handle.tcl"
+            },
+            "2": {
+              "name": "support.type.variable.indicator.tcl punctuation.definition.variable.tcl"
+            },
+            "3": {
+              "name": "variable.sqlite-handle.tcl"
+            },
+            "4": {
+              "name": "support.function.sqlite.tcl"
+            }
+          }
+        }
+      ]
+    },
+    "sql-braced": {
+      "patterns": [
+        {
+          "name": "comment.line.double-dash.sql",
+          "match": "--[^\\n}]*"
+        },
+        {
+          "include": "#sql-comment"
+        },
+        {
+          "name": "string.quoted.single.sql",
+          "begin": "'",
+          "end": "'(?!')",
+          "patterns": [
+            {
+              "name": "constant.character.escape.sql",
+              "match": "''"
+            }
+          ]
+        },
+        {
+          "name": "string.quoted.double.sql",
+          "begin": "\"",
+          "end": "\"(?!\")",
+          "patterns": [
+            {
+              "name": "constant.character.escape.sql",
+              "match": "\"\""
+            }
+          ]
+        },
+        {
+          "include": "#sql-bind-parameter"
+        },
+        {
+          "begin": "\\{",
+          "end": "\\}",
+          "patterns": [
+            {
+              "include": "#sql-braced"
+            }
+          ]
+        },
+        {
+          "include": "#sql-common"
+        }
+      ]
+    },
+    "sql-quoted": {
+      "patterns": [
+        {
+          "include": "#line-continuation"
+        },
+        {
+          "include": "#escape"
+        },
+        {
+          "include": "#sql-comment"
+        },
+        {
+          "name": "string.quoted.single.sql",
+          "begin": "'",
+          "end": "'(?!')|(?=\")",
+          "patterns": [
+            {
+              "name": "constant.character.escape.sql",
+              "match": "''"
+            },
+            {
+              "include": "#escape"
+            },
+            {
+              "include": "#variable"
+            },
+            {
+              "include": "#command-substitution"
+            }
+          ]
+        },
+        {
+          "include": "#variable"
+        },
+        {
+          "include": "#command-substitution"
+        },
+        {
+          "include": "#sql-bind-parameter"
+        },
+        {
+          "include": "#sql-common"
+        }
+      ]
+    },
+    "sql-comment": {
+      "patterns": [
+        {
+          "name": "comment.line.double-dash.sql",
+          "match": "--(?:\\\\.|[^\"\\\\\\n}])*"
+        },
+        {
+          "name": "comment.block.sql",
+          "begin": "/\\*",
+          "end": "\\*/"
+        }
+      ]
+    },
+    "sql-bind-parameter": {
+      "patterns": [
+        {
+          "match": "(\\$)((?:::)?[A-Za-z_][A-Za-z0-9_]*(?:::[A-Za-z0-9_]+)*(?:\\([^)\\s]*\\))?)",
+          "captures": {
+            "1": {
+              "name": "support.type.variable.indicator.tcl punctuation.definition.variable.tcl"
+            },
+            "2": {
+              "name": "variable.tcl"
+            }
+          }
+        },
+        {
+          "match": "([:@])([A-Za-z_][A-Za-z0-9_]*(?:::[A-Za-z0-9_]+)*)",
+          "captures": {
+            "1": {
+              "name": "punctuation.definition.variable.sql"
+            },
+            "2": {
+              "name": "variable.parameter.bind.sql"
+            }
+          }
+        },
+        {
+          "name": "variable.parameter.bind.sql",
+          "match": "\\?\\d*"
+        }
+      ]
+    },
+    "sql-common": {
+      "patterns": [
+        {
+          "name": "string.quoted.other.backtick.sql",
+          "match": "`[^`]*`"
+        },
+        {
+          "match": "(?i)\\b(abs|avg|changes|char|coalesce|count|date|datetime|glob|group_concat|hex|ifnull|iif|instr|json|json_array|json_extract|json_object|last_insert_rowid|length|like|likely|lower|ltrim|max|min|nullif|printf|quote|random|randomblob|replace|round|rtrim|soundex|sqlite_version|strftime|string_agg|substr|substring|sum|time|total|total_changes|trim|typeof|unicode|unlikely|upper|zeroblob|julianday|unixepoch|row_number|rank|dense_rank|ntile|lag|lead|first_value|last_value|nth_value|format|concat|concat_ws)\\s*(?=\\()",
+          "captures": {
+            "1": {
+              "name": "support.function.sql"
+            }
+          }
+        },
+        {
+          "name": "constant.language.sql",
+          "match": "(?i)\\b(?:null|true|false)\\b"
+        },
+        {
+          "name": "storage.type.sql",
+          "match": "(?i)\\b(?:integer|int|text|real|blob|numeric|boolean|varchar|char|double|float|date|datetime)\\b"
+        },
+        {
+          "name": "keyword.operator.logical.sql",
+          "match": "(?i)\\b(?:and|or|not|is|in|like|glob|regexp|match|between)\\b"
+        },
+        {
+          "name": "keyword.other.sql",
+          "match": "(?i)\\b(?:abort|action|add|after|all|alter|always|analyze|as|asc|attach|autoincrement|before|begin|by|cascade|case|cast|check|collate|column|commit|conflict|constraint|create|cross|current|current_date|current_time|current_timestamp|database|default|deferrable|deferred|delete|desc|detach|distinct|do|drop|each|else|end|escape|except|exclude|exclusive|exists|explain|fail|filter|first|following|for|foreign|from|full|generated|group|groups|having|if|ignore|immediate|index|indexed|initially|inner|insert|instead|intersect|into|join|key|last|left|limit|match|materialized|natural|no|nothing|nulls|of|offset|on|order|others|outer|over|partition|plan|pragma|preceding|primary|query|raise|range|recursive|references|reindex|release|rename|replace|restrict|returning|right|rollback|row|rows|savepoint|select|set|strict|table|temp|temporary|then|ties|to|transaction|trigger|unbounded|union|unique|update|using|vacuum|values|view|virtual|when|where|window|with|without|rowid)\\b"
+        },
+        {
+          "name": "constant.numeric.sql",
+          "match": "\\b(?:0[xX][0-9A-Fa-f]+|\\d+(?:\\.\\d*)?(?:[eE][-+]?\\d+)?)\\b"
+        },
+        {
+          "name": "keyword.operator.sql",
+          "match": "\\|\\||<<|>>|<=|>=|==|!=|<>|->>|->|[-+*/%<>=&|~]"
+        },
+        {
+          "name": "punctuation.terminator.statement.sql",
+          "match": ";"
+        },
+        {
+          "name": "punctuation.separator.sql",
+          "match": ","
+        }
+      ]
+    }
+  }
+}

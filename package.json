@@ -1,0 +1,796 @@
+{
+  "name": "vscode-tcl-tk",
+  "displayName": "Tcl/Tk",
+  "description": "Tcl/Tk 8.6 language support: syntax highlighting (with embedded SQLite SQL), snippets, run commands, a debugger and a language server (outline, go to definition, references, completion, hover, diagnostics).",
+  "version": "0.6.0-b10",
+  "publisher": "fleewies",
+  "license": "UNLICENSED",
+  "private": true,
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/fleewies/ideal-tcl-ext.git"
+  },
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Programming Languages",
+    "Snippets",
+    "Debuggers"
+  ],
+  "keywords": [
+    "tcl",
+    "tk",
+    "tcl/tk",
+    "sqlite",
+    "itcl"
+  ],
+  "main": "./out/extension.js",
+  "activationEvents": [
+    "onLanguage:tcl",
+    "onDebugResolve:tcl",
+    "onDebugDynamicConfigurations:tcl",
+    "workspaceContains:**/*.tcl",
+    "workspaceContains:**/*.test"
+  ],
+  "contributes": {
+    "languages": [
+      {
+        "id": "tcl",
+        "aliases": [
+          "Tcl/Tk",
+          "Tcl",
+          "tcl"
+        ],
+        "extensions": [
+          ".tcl",
+          ".tk",
+          ".tm",
+          ".itcl",
+          ".itk"
+        ],
+        "filenames": [
+          "pkgIndex.tcl",
+          "tclIndex"
+        ],
+        "firstLine": "^#!.*\\b(tclsh|wish|expect|tixwish)[0-9.]*\\b",
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "tcl",
+        "scopeName": "source.tcl",
+        "path": "./syntaxes/tcl.tmLanguage.json",
+        "embeddedLanguages": {
+          "meta.embedded.block.sql": "sql"
+        }
+      }
+    ],
+    "snippets": [
+      {
+        "language": "tcl",
+        "path": "./snippets/tcl.json"
+      }
+    ],
+    "commands": [
+      {
+        "command": "tcl.runFile",
+        "title": "Run File with tclsh",
+        "category": "Tcl",
+        "icon": "$(play)"
+      },
+      {
+        "command": "tcl.runFileWish",
+        "title": "Run File with wish (Tk)",
+        "category": "Tcl",
+        "icon": "$(window)"
+      },
+      {
+        "command": "tcl.showInterpreterVersion",
+        "title": "Show Interpreter Version",
+        "category": "Tcl"
+      },
+      {
+        "command": "tcl.debugFile",
+        "title": "Debug File with tclsh",
+        "category": "Tcl",
+        "icon": "$(debug-alt)"
+      },
+      {
+        "command": "tcl.runWithCoverage",
+        "title": "Run with Coverage",
+        "category": "Tcl"
+      },
+      {
+        "command": "tcl.clearCoverage",
+        "title": "Clear Coverage",
+        "category": "Tcl"
+      },
+      {
+        "command": "tcl.debugFileWish",
+        "title": "Debug File with wish (Tk)",
+        "category": "Tcl",
+        "icon": "$(debug-alt)"
+      },
+      {
+        "command": "tcl.showPackageIndex",
+        "title": "Show Package Index",
+        "category": "Tcl"
+      },
+      {
+        "command": "tcl.refreshPackageIndex",
+        "title": "Refresh Package Index",
+        "category": "Tcl"
+      },
+      {
+        "command": "tcl.restartLanguageServer",
+        "title": "Restart Language Server",
+        "category": "Tcl"
+      },
+      {
+        "command": "tcl.sqlite.selectDatabase",
+        "title": "Select SQLite Database...",
+        "category": "Tcl"
+      },
+      {
+        "command": "tcl.sqlite.runQuery",
+        "title": "Run SQLite Query",
+        "category": "Tcl"
+      },
+      {
+        "command": "tcl.tkInspector.refresh",
+        "title": "Refresh Tk Widgets",
+        "category": "Tcl",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "tcl.tkInspector.highlight",
+        "title": "Highlight Widget",
+        "category": "Tcl",
+        "icon": "$(eye)"
+      },
+      {
+        "command": "tcl.tkInspector.copyPath",
+        "title": "Copy Widget Path",
+        "category": "Tcl"
+      },
+      {
+        "command": "tcl.tkInspector.editOption",
+        "title": "Change Option Value...",
+        "category": "Tcl",
+        "icon": "$(edit)"
+      },
+      {
+        "command": "tcl.debugFileWithArgs",
+        "title": "Debug File with Arguments...",
+        "category": "Tcl",
+        "icon": "$(debug-alt)"
+      },
+      {
+        "command": "tcl.debugMain",
+        "title": "Debug Main Script with tclsh",
+        "category": "Tcl",
+        "icon": "$(debug-alt)",
+        "enablement": "tcl.hasMainScript"
+      },
+      {
+        "command": "tcl.debugMainWish",
+        "title": "Debug Main Script with wish (Tk)",
+        "category": "Tcl",
+        "icon": "$(debug-alt)",
+        "enablement": "tcl.hasMainScript"
+      },
+      {
+        "command": "tcl.debugMainWithArgs",
+        "title": "Debug Main Script with Arguments...",
+        "category": "Tcl",
+        "icon": "$(debug-alt)",
+        "enablement": "tcl.hasMainScript"
+      },
+      {
+        "command": "tcl.runMain",
+        "title": "Run Main Script with tclsh",
+        "category": "Tcl",
+        "icon": "$(play)",
+        "enablement": "tcl.hasMainScript"
+      },
+      {
+        "command": "tcl.runMainWish",
+        "title": "Run Main Script with wish (Tk)",
+        "category": "Tcl",
+        "icon": "$(play)",
+        "enablement": "tcl.hasMainScript"
+      },
+      {
+        "command": "tcl.setMainScript",
+        "title": "Set as Main Script",
+        "category": "Tcl"
+      },
+      {
+        "command": "tcl.resetMainScript",
+        "title": "Reset Main Script to main.tcl",
+        "category": "Tcl"
+      },
+      {
+        "command": "tcl.mainActions",
+        "title": "Run or Debug...",
+        "category": "Tcl"
+      },
+      {
+        "command": "tcl.debug.toggleSkip",
+        "title": "Skip in Debugger / Debug Again",
+        "category": "Tcl"
+      },
+      {
+        "command": "tcl.debug.showInlineValues",
+        "title": "Show Inline Values",
+        "category": "Tcl",
+        "icon": "$(eye-closed)"
+      },
+      {
+        "command": "tcl.debug.hideInlineValues",
+        "title": "Hide Inline Values",
+        "category": "Tcl",
+        "icon": "$(eye)"
+      }
+    ],
+    "views": {
+      "debug": [
+        {
+          "id": "tcl.tkInspector",
+          "name": "Tk Inspector",
+          "when": "debugType == tcl"
+        }
+      ]
+    },
+    "menus": {
+      "editor/title/run": [
+        {
+          "command": "tcl.runFile",
+          "when": "resourceLangId == tcl",
+          "group": "navigation@1"
+        },
+        {
+          "command": "tcl.runFileWish",
+          "when": "resourceLangId == tcl",
+          "group": "navigation@2"
+        },
+        {
+          "command": "tcl.debugFile",
+          "when": "resourceLangId == tcl",
+          "group": "navigation@3"
+        },
+        {
+          "command": "tcl.debugFileWish",
+          "when": "resourceLangId == tcl",
+          "group": "navigation@4"
+        },
+        {
+          "command": "tcl.runWithCoverage",
+          "when": "resourceLangId == tcl",
+          "group": "navigation@6"
+        },
+        {
+          "command": "tcl.debugFileWithArgs",
+          "when": "resourceLangId == tcl",
+          "group": "navigation@5"
+        },
+        {
+          "command": "tcl.debugMain",
+          "when": "resourceLangId == tcl",
+          "group": "2_main@1"
+        },
+        {
+          "command": "tcl.debugMainWish",
+          "when": "resourceLangId == tcl",
+          "group": "2_main@2"
+        },
+        {
+          "command": "tcl.debugMainWithArgs",
+          "when": "resourceLangId == tcl",
+          "group": "2_main@3"
+        },
+        {
+          "command": "tcl.runMain",
+          "when": "resourceLangId == tcl",
+          "group": "2_main@4"
+        },
+        {
+          "command": "tcl.runMainWish",
+          "when": "resourceLangId == tcl",
+          "group": "2_main@5"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "tcl.runFile",
+          "when": "editorLangId == tcl"
+        },
+        {
+          "command": "tcl.runFileWish",
+          "when": "editorLangId == tcl"
+        },
+        {
+          "command": "tcl.debugFile",
+          "when": "editorLangId == tcl"
+        },
+        {
+          "command": "tcl.debugFileWish",
+          "when": "editorLangId == tcl"
+        },
+        {
+          "command": "tcl.runWithCoverage",
+          "when": "editorLangId == tcl"
+        },
+        {
+          "command": "tcl.sqlite.runQuery",
+          "when": "editorLangId == tcl"
+        },
+        {
+          "command": "tcl.tkInspector.highlight",
+          "when": "false"
+        },
+        {
+          "command": "tcl.tkInspector.copyPath",
+          "when": "false"
+        },
+        {
+          "command": "tcl.tkInspector.editOption",
+          "when": "false"
+        },
+        {
+          "command": "tcl.tkInspector.refresh",
+          "when": "debugType == tcl"
+        },
+        {
+          "command": "tcl.debugFileWithArgs",
+          "when": "editorLangId == tcl"
+        },
+        {
+          "command": "tcl.setMainScript",
+          "when": "editorLangId == tcl"
+        },
+        {
+          "command": "tcl.debug.toggleSkip",
+          "when": "false"
+        },
+        {
+          "command": "tcl.debug.showInlineValues",
+          "when": "false"
+        },
+        {
+          "command": "tcl.debug.hideInlineValues",
+          "when": "false"
+        }
+      ],
+      "editor/context": [
+        {
+          "command": "tcl.sqlite.runQuery",
+          "when": "editorLangId == tcl",
+          "group": "navigation@100"
+        },
+        {
+          "command": "tcl.setMainScript",
+          "when": "resourceLangId == tcl",
+          "group": "tcl_2_settings@1"
+        }
+      ],
+      "view/title": [
+        {
+          "command": "tcl.tkInspector.refresh",
+          "when": "view == tcl.tkInspector",
+          "group": "navigation"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "tcl.tkInspector.highlight",
+          "when": "view == tcl.tkInspector && viewItem == tkWidget",
+          "group": "inline"
+        },
+        {
+          "command": "tcl.tkInspector.highlight",
+          "when": "view == tcl.tkInspector && viewItem == tkWidget",
+          "group": "1_widget@1"
+        },
+        {
+          "command": "tcl.tkInspector.copyPath",
+          "when": "view == tcl.tkInspector && viewItem == tkWidget",
+          "group": "1_widget@2"
+        },
+        {
+          "command": "tcl.tkInspector.editOption",
+          "when": "view == tcl.tkInspector && viewItem == tkOption",
+          "group": "inline"
+        }
+      ],
+      "explorer/context": [
+        {
+          "command": "tcl.debugFile",
+          "when": "resourceLangId == tcl",
+          "group": "tcl_1_file@1"
+        },
+        {
+          "command": "tcl.debugFileWish",
+          "when": "resourceLangId == tcl",
+          "group": "tcl_1_file@2"
+        },
+        {
+          "command": "tcl.debugFileWithArgs",
+          "when": "resourceLangId == tcl",
+          "group": "tcl_1_file@3"
+        },
+        {
+          "command": "tcl.runFile",
+          "when": "resourceLangId == tcl",
+          "group": "tcl_1_file@4"
+        },
+        {
+          "command": "tcl.runFileWish",
+          "when": "resourceLangId == tcl",
+          "group": "tcl_1_file@5"
+        },
+        {
+          "command": "tcl.setMainScript",
+          "when": "resourceLangId == tcl",
+          "group": "tcl_2_settings@1"
+        },
+        {
+          "command": "tcl.debug.toggleSkip",
+          "when": "explorerResourceIsFolder || resourceLangId == tcl",
+          "group": "tcl_2_settings@2"
+        }
+      ],
+      "debug/toolbar": [
+        {
+          "command": "tcl.debug.showInlineValues",
+          "when": "debugType == tcl && !tcl.inlineValuesOn",
+          "group": "navigation@100"
+        },
+        {
+          "command": "tcl.debug.hideInlineValues",
+          "when": "debugType == tcl && tcl.inlineValuesOn",
+          "group": "navigation@100"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "Tcl/Tk",
+      "properties": {
+        "tcl.tclshPath": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "Path to `tclsh` (Tcl 8.6). Empty: auto-detect (`PATH`, then `C:\\Tcl\\bin`, `C:\\Program Files\\Tcl\\bin` on Windows; tries `tclsh86t`, `tclsh86`, `tclsh8.6`, `tclsh`).",
+          "scope": "machine-overridable"
+        },
+        "tcl.wishPath": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "Path to `wish` (Tk 8.6). Empty: auto-detect like `#tcl.tclshPath#`.",
+          "scope": "machine-overridable"
+        },
+        "tcl.test.include": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [
+            "**/*.test",
+            "**/tests/*.tcl"
+          ],
+          "markdownDescription": "Globs (relative to the workspace folder) of the tcltest files shown in the Test Explorer.",
+          "scope": "resource"
+        },
+        "tcl.debug.hotReload": {
+          "type": "boolean",
+          "default": true,
+          "description": "While debugging, saving a Tcl file redefines the procs and TclOO methods that changed in the running program (code outside procs is not run again)."
+        },
+        "tcl.run.saveBeforeRun": {
+          "type": "boolean",
+          "default": true,
+          "description": "Save the file before running it."
+        },
+        "tcl.run.args": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "description": "Arguments passed to the script (argv)."
+        },
+        "tcl.languageServer.enabled": {
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "Run the Tcl language server (`lsp/server.tcl`, started with `#tcl.tclshPath#`): outline, go to definition, references, completion, hover and diagnostics."
+        },
+        "tcl.languageServer.diagnostics.unknownCommands": {
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "Warn about commands that are neither built in nor defined in the workspace. Qualified names from namespaces the workspace does not define (packages) are never reported."
+        },
+        "tcl.languageServer.diagnostics.argumentCount": {
+          "type": "boolean",
+          "default": true,
+          "description": "Warn when a proc or a built-in command is called with the wrong number of arguments."
+        },
+        "tcl.languageServer.ignoredCommands": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "markdownDescription": "Commands never reported as unknown, as `string match` patterns (for example `tablelist*` or `myext::*`). Useful for commands created by C extensions."
+        },
+        "tcl.languageServer.maxFiles": {
+          "type": "number",
+          "default": 5000,
+          "minimum": 0,
+          "description": "Maximum number of workspace files indexed by the language server."
+        },
+        "tcl.packages.introspect": {
+          "type": "boolean",
+          "default": true,
+          "description": "Analyze the packages required by the workspace by loading each one in a separate tclsh process (10 s limit, no terminal) to learn its commands, sub-commands and options. false: read the package sources only (static analysis). Loading a package runs its code."
+        },
+        "tcl.packages.autoPath": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "description": "Extra folders searched for packages (added to auto_path when packages are analyzed). Relative paths are relative to the first workspace folder. The workspace folders and their lib folder are always searched."
+        },
+        "tcl.hover.manualVersion": {
+          "type": "string",
+          "enum": [
+            "8.6",
+            "9.0"
+          ],
+          "default": "8.6",
+          "markdownDescription": "Version of the Tcl/Tk manual that the links in hover documentation point to (`https://www.tcl-lang.org/man/`). The built-in descriptions come from the 8.6 manual."
+        },
+        "tcl.lint.enable": {
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "Live linter: unbraced `expr` (TCL002), variables read before they are set (TCL004) or Nagelfar findings. Suppress a line with `# lint-ignore [CODE ...]`."
+        },
+        "tcl.lint.engine": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "nagelfar",
+            "builtin"
+          ],
+          "default": "auto",
+          "markdownDescription": "`auto` uses Nagelfar when it is found (`#tcl.lint.nagelfarPath#` or `PATH`) and the built-in checks otherwise; `builtin` never runs Nagelfar."
+        },
+        "tcl.lint.nagelfarPath": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "Path to Nagelfar (`nagelfar`, `nagelfar.exe` or `nagelfar.tcl`). Empty: search `PATH`."
+        },
+        "tcl.lint.debounce": {
+          "type": "number",
+          "default": 500,
+          "minimum": 0,
+          "description": "Delay in milliseconds after the last change before Nagelfar runs (it also runs on save)."
+        },
+        "tcl.lint.ignore": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "markdownDescription": "Diagnostic codes never reported (for example `TCL002`)."
+        },
+        "tcl.sqlite.database": {
+          "type": "string",
+          "default": "",
+          "scope": "resource",
+          "markdownDescription": "SQLite database file used to run queries (`Tcl: Run SQLite Query`). Relative paths are relative to the first workspace folder; `${workspaceFolder}` is replaced."
+        },
+        "tcl.sqlite.maxRows": {
+          "type": "number",
+          "default": 500,
+          "minimum": 1,
+          "description": "Maximum number of rows shown per run."
+        },
+        "tcl.sqlite.codeLens": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show Run SQL above each SQLite query."
+        },
+        "tcl.sqlite.timeout": {
+          "type": "number",
+          "default": 30,
+          "minimum": 1,
+          "description": "Seconds before a query is stopped."
+        },
+        "tcl.mainScript": {
+          "type": "string",
+          "default": "",
+          "scope": "resource",
+          "markdownDescription": "File started by the **main script** commands (▷ menu of the editor, **▷ Tcl** button of the status bar), instead of `main.tcl` at the root of the folder. Relative to the folder, or absolute; `${workspaceFolder}` and `${workspaceFolder:name}` are replaced. In the settings of a multi-folder workspace (`.code-workspace` file), relative to that file. Right-click a Tcl file → **Set as Main Script** to set it."
+        },
+        "tcl.debug.skipFiles": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "scope": "resource",
+          "markdownDescription": "Files the debugger does not step into: they run at full speed, like library code (a file that holds a breakpoint is still debugged). Glob patterns where `*` matches across folders, e.g. `*/lib/tde3.9.1/*`. Right-click a file or folder in the Explorer → **Skip in Debugger / Debug Again**. Added to the `skipFiles` attribute of `launch.json`."
+        },
+        "tcl.debug.inlineValues": {
+          "type": "boolean",
+          "default": false,
+          "markdownDescription": "Show the values of variables at the end of the lines while a Tcl program is stopped (from the start of the current proc to the stopped line). The eye button of the debug toolbar toggles it; changing this setting replaces that choice."
+        },
+        "tcl.debug.openDebugViewOnBreak": {
+          "type": "boolean",
+          "default": false,
+          "markdownDescription": "Switch the side bar to **Run and Debug** when a Tcl program stops. Off: the side bar keeps its view (the Explorer, for example); the Variables and Call Stack views are a click away (`Ctrl+Shift+D`). On: VS Code's `#debug.openDebug#` setting applies."
+        }
+      }
+    },
+    "breakpoints": [
+      {
+        "language": "tcl"
+      }
+    ],
+    "debuggers": [
+      {
+        "type": "tcl",
+        "label": "Tcl/Tk",
+        "languages": [
+          "tcl"
+        ],
+        "configurationAttributes": {
+          "launch": {
+            "required": [
+              "program"
+            ],
+            "properties": {
+              "program": {
+                "type": "string",
+                "description": "Tcl script to debug.",
+                "default": "${file}"
+              },
+              "args": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Script arguments (argv). Default: the tcl.run.args setting."
+              },
+              "cwd": {
+                "type": "string",
+                "description": "Working directory. Default: the workspace folder.",
+                "default": "${workspaceFolder}"
+              },
+              "env": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "description": "Environment variables (null removes one)."
+              },
+              "interpreter": {
+                "type": "string",
+                "enum": [
+                  "tclsh",
+                  "wish"
+                ],
+                "default": "tclsh",
+                "description": "Run the script with tclsh, or with wish for Tk applications."
+              },
+              "interpreterPath": {
+                "type": "string",
+                "description": "Full path of the interpreter. Default: the tcl.tclshPath / tcl.wishPath settings, then auto-detection."
+              },
+              "stopOnEntry": {
+                "type": "boolean",
+                "default": false,
+                "description": "Stop on the first command of the script."
+              },
+              "justMyCode": {
+                "type": "boolean",
+                "default": true,
+                "description": "Debug only the program's own code: files outside userCodeFolders (packages, libraries, scripts of binary extensions) are not traced, stepped into or checked for errors, unless they hold a breakpoint. false: only the Tcl / Tk library is skipped."
+              },
+              "userCodeFolders": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Folders of the program's own code (with justMyCode). Default: the workspace folders, or the program's folder."
+              },
+              "console": {
+                "type": "string",
+                "enum": [
+                  "internalConsole",
+                  "integratedTerminal",
+                  "externalTerminal"
+                ],
+                "enumDescriptions": [
+                  "Debug Console: the program's output is shown there, and text typed there while the program runs goes to its stdin.",
+                  "VS Code's integrated terminal: the program reads and writes the terminal (full keyboard input, Ctrl+D for end of file).",
+                  "An external terminal window."
+                ],
+                "default": "internalConsole",
+                "description": "Where the program's input (stdin) and output go."
+              },
+              "skipFiles": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "default": [],
+                "description": "Files not stepped into (glob patterns, * matches across folders), added to the tcl.debug.skipFiles setting."
+              }
+            }
+          }
+        },
+        "initialConfigurations": [
+          {
+            "type": "tcl",
+            "request": "launch",
+            "name": "Debug Tcl file",
+            "program": "${file}"
+          }
+        ],
+        "configurationSnippets": [
+          {
+            "label": "Tcl: Debug file (tclsh)",
+            "description": "Debug a Tcl script with tclsh",
+            "body": {
+              "type": "tcl",
+              "request": "launch",
+              "name": "Debug Tcl file",
+              "program": "^\"\\${file}\""
+            }
+          },
+          {
+            "label": "Tcl: Debug Tk application (wish)",
+            "description": "Debug a Tk script with wish",
+            "body": {
+              "type": "tcl",
+              "request": "launch",
+              "name": "Debug Tk application",
+              "program": "^\"\\${file}\"",
+              "interpreter": "wish"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "scripts": {
+    "build:grammar": "node scripts/build-grammar.js",
+    "check:grammar": "node scripts/build-grammar.js --check",
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./",
+    "test:grammar": "vscode-tmgrammar-test \"test/grammar/**/*.test.tcl\"",
+    "test:unit": "mocha --ui tdd \"out/test/unit/**/*.test.js\"",
+    "test:integration": "node ./out/test/runTest.js",
+    "test": "npm run check:grammar && npm run compile && npm run test:grammar && npm run test:unit && npm run test:integration",
+    "vscode:prepublish": "npm run build:grammar && npm run compile",
+    "package": "vsce package --no-dependencies --skip-license"
+  },
+  "devDependencies": {
+    "@types/mocha": "^10.0.10",
+    "@types/node": "^22.20.0",
+    "@types/vscode": "~1.90.0",
+    "@vscode/debugprotocol": "^1.68.0",
+    "@vscode/test-electron": "^3.1.0",
+    "@vscode/vsce": "^4.1.1",
+    "mocha": "^11.8.0",
+    "typescript": "^5.9.3",
+    "vscode-tmgrammar-test": "^0.1.3"
+  }
+}

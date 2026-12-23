@@ -1,0 +1,22 @@
+# Records how it was started (directory and arguments) in the file named by $TCLTEST_MARKER.
+# Used by the Test Explorer tests to check the command line.
+set probeArgv $argv
+set probeDir [pwd]
+package require tcltest 2.5
+namespace import ::tcltest::*
+
+test probe-1.1 {records its command line} -body {
+    if {[info exists ::env(TCLTEST_MARKER)]} {
+        set fd [open $::env(TCLTEST_MARKER) a]
+        fconfigure $fd -translation lf
+        puts $fd $::probeDir
+        puts $fd [llength $::probeArgv]
+        foreach a $::probeArgv { puts $fd $a }
+        close $fd
+    }
+    return ok
+} -result ok
+
+test probe-1.2 {second test, for subsets} -body { return 2 } -result 2
+
+cleanupTests

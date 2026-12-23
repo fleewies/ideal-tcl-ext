@@ -1,0 +1,101 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: # documentation only: nothing to build or test
+      - '**/*.md'
+      - 'docs/**'
+      - 'LICENSE'
+  pull_request:
+    branches: [main] # PRs into release branches are tested locally; CI runs on the final PR to main
+    paths-ignore:
+      - '**/*.md'
+      - 'docs/**'
+      - 'LICENSE'
+  workflow_dispatch:
+  # Called by release.yml to build and test the .vsix of a release tag.
+  workflow_call:
+    inputs:
+      ref:
+        description: 'Commit to build (default: the commit that triggered the run)'
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+# A new push to a PR cancels its run still in progress. Runs on main and release
+# builds (called from release.yml, whose workflow name is used here) are never cancelled.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  windows:
+    name: Windows (Tcl/Tk 8.6)
+    runs-on: windows-latest
+    timeout-minutes: 30
+    env:
+      CI: 'true'
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.ref }}
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install Tcl/Tk 8.6 (Magicsplat 1.16.0 = Tcl 8.6.16)
+        shell: pwsh
+        run: |
+          choco install magicsplat-tcl-tk --version=1.16.0 -y --no-progress
+          $roots = @("$env:ProgramFiles\Tcl", "C:\Tcl", "$env:LOCALAPPDATA\Apps\Tcl86")
+          $tclsh = Get-ChildItem -Path $roots -Recurse -Filter 'tclsh86t.exe' -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $tclsh) { $tclsh = Get-ChildItem -Path $roots -Recurse -Filter 'tclsh*.exe' -ErrorAction SilentlyContinue | Select-Object -First 1 }
+          if (-not $tclsh) { throw 'tclsh not found after install' }
+          "Found $($tclsh.FullName)"
+          $tclsh.DirectoryName | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
+          "TCLSH=$($tclsh.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          $wish = Get-ChildItem -Path $tclsh.DirectoryName -Filter 'wish86t.exe' -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $wish) { $wish = Get-ChildItem -Path $tclsh.DirectoryName -Filter 'wish*.exe' -ErrorAction SilentlyContinue | Select-Object -First 1 }
+          if (-not $wish) { throw 'wish not found after install' }
+          "Found $($wish.FullName)"
+          "WISH=$($wish.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: Tcl version
+        shell: pwsh
+        run: |
+          'puts "Tcl [info patchlevel]"; puts "sqlite3 [package require sqlite3]"' | & $env:TCLSH
+
+      # Checks that wish exits by itself and that its `puts` output reaches
+      # stdout when stdout is redirected (as in the VS Code terminal).
+      - name: Tk version and stdout (wish)
+        shell: pwsh
+        run: |
+          $out = Join-Path $env:RUNNER_TEMP 'wish-version.txt'
+          $stdout = Join-Path $env:RUNNER_TEMP 'wish-stdout.txt'
+          $p = Start-Process -FilePath $env:WISH -ArgumentList @('test/fixtures/tk_run.tcl', $out) -RedirectStandardOutput $stdout -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "wish exited with $($p.ExitCode)" }
+          "Tk $(Get-Content $out)"
+          "wish stdout: $(Get-Content $stdout -Raw)"
+          if (-not (Select-String -Path $stdout -Pattern 'puts reaches stdout' -Quiet)) { throw 'wish puts output did not reach stdout' }
+
+      - run: npm ci
+      - run: npm run check:grammar
+      - run: npm run compile
+      - run: npm run test:grammar
+      - run: npm run test:unit
+      - name: Integration tests (VS Code extension host)
+        run: npm run test:integration
+
+      - name: Package .vsix
+        run: npm run package
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: vscode-tcl-tk-vsix
+          path: '*.vsix'
+          retention-days: 14

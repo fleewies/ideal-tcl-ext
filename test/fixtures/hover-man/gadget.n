@@ -1,0 +1,18 @@
+.TH gadget n 8.6 Tk "Tk Built-In Commands"
+.SH NAME
+gadget \- Create a gadget
+.SH SYNOPSIS
+\fBgadget\fI pathName \fR?\fIoptions\fR?
+.SO
+\-text	\-font
+.SE
+.SH "WIDGET-SPECIFIC OPTIONS"
+.OP \-command command Command
+Script to run.
+.SH DESCRIPTION
+.PP
+Creates a window.
+.SH "WIDGET COMMAND"
+.TP
+\fIpathName \fBinvoke\fR
+Runs the command.

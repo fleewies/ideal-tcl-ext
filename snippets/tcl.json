@@ -1,0 +1,234 @@
+{
+  "if": {
+    "prefix": "if",
+    "description": "if block",
+    "body": ["if {${1:condition}} {", "\t$0", "}"]
+  },
+  "ifelse": {
+    "prefix": "ifelse",
+    "description": "if / else block",
+    "body": ["if {${1:condition}} {", "\t$2", "} else {", "\t$0", "}"]
+  },
+  "elseif": {
+    "prefix": "elseif",
+    "description": "elseif branch",
+    "body": ["elseif {${1:condition}} {", "\t$0", "}"]
+  },
+  "for": {
+    "prefix": "for",
+    "description": "for loop",
+    "body": ["for {set ${1:i} 0} {\\$$1 < ${2:n}} {incr $1} {", "\t$0", "}"]
+  },
+  "foreach": {
+    "prefix": "foreach",
+    "description": "foreach loop",
+    "body": ["foreach ${1:item} ${2:\\$list} {", "\t$0", "}"]
+  },
+  "while": {
+    "prefix": "while",
+    "description": "while loop",
+    "body": ["while {${1:condition}} {", "\t$0", "}"]
+  },
+  "switch": {
+    "prefix": "switch",
+    "description": "switch statement",
+    "body": [
+      "switch -- ${1:\\$value} {",
+      "\t${2:pattern} {",
+      "\t\t$3",
+      "\t}",
+      "\tdefault {",
+      "\t\t$0",
+      "\t}",
+      "}"
+    ]
+  },
+  "try": {
+    "prefix": "try",
+    "description": "try / on error / finally",
+    "body": [
+      "try {",
+      "\t$1",
+      "} on error {${2:msg} ${3:opts}} {",
+      "\t$0",
+      "} finally {",
+      "\t",
+      "}"
+    ]
+  },
+  "catch": {
+    "prefix": "catch",
+    "description": "catch an error",
+    "body": ["if {[catch {", "\t$1", "} ${2:err}]} {", "\tputs stderr \\$$2", "\t$0", "}"]
+  },
+  "dict for": {
+    "prefix": "dictfor",
+    "description": "dict for loop",
+    "body": ["dict for {${1:key} ${2:value}} ${3:\\$dict} {", "\t$0", "}"]
+  },
+  "package provide": {
+    "prefix": "pkgprovide",
+    "description": "Package header (Tcl 8.6)",
+    "body": [
+      "package require Tcl 8.6",
+      "package provide ${1:name} ${2:1.0}",
+      "",
+      "namespace eval ::$1 {",
+      "\t$0",
+      "}"
+    ]
+  },
+  "Tk window": {
+    "prefix": "tkapp",
+    "description": "Basic Tk application window",
+    "body": [
+      "package require Tk 8.6",
+      "",
+      "wm title . \"${1:My application}\"",
+      "wm geometry . ${2:400x300}",
+      "",
+      "ttk::frame .main -padding 10",
+      "grid .main -sticky nsew",
+      "grid columnconfigure . 0 -weight 1",
+      "grid rowconfigure . 0 -weight 1",
+      "",
+      "ttk::label .main.lbl -text \"${3:Hello, Tk!}\"",
+      "ttk::button .main.quit -text \"Quit\" -command exit",
+      "grid .main.lbl -row 0 -column 0 -sticky w",
+      "grid .main.quit -row 1 -column 0 -sticky e",
+      "$0"
+    ]
+  },
+  "ttk::button": {
+    "prefix": "button",
+    "description": "ttk::button",
+    "body": ["ttk::button ${1:.b} -text \"${2:OK}\" -command {${3:puts clicked}}", "$0"]
+  },
+  "bind": {
+    "prefix": "bind",
+    "description": "Event binding",
+    "body": ["bind ${1:.w} <${2:Button-1}> {${3:puts %W}}"]
+  },
+  "sqlite open": {
+    "prefix": "sqlite",
+    "description": "Open an SQLite database",
+    "body": ["package require sqlite3", "sqlite3 ${1:db} ${2:data.db}", "$0", "$1 close"]
+  },
+  "sqlite eval": {
+    "prefix": "dbeval",
+    "description": "db eval with a row loop",
+    "body": [
+      "${1:db} eval {",
+      "\tSELECT ${2:*} FROM ${3:table} WHERE ${4:id} = :${5:id}",
+      "} ${6:row} {",
+      "\t$0",
+      "}"
+    ]
+  },
+  "sqlite transaction": {
+    "prefix": "dbtransaction",
+    "description": "db transaction",
+    "body": ["${1:db} transaction {", "\t$1 eval {$0}", "}"]
+  },
+  "proc": {
+    "prefix": "proc",
+    "description": "Procedure with header",
+    "body": [
+      "# ----------------------------------------------------------------------",
+      "#  $TM_FILENAME_BASE::${1:name} --",
+      "#",
+      "#\t${2:description}",
+      "# ----------------------------------------------------------------------",
+      "proc $TM_FILENAME_BASE::$1 {${3}} {",
+      "    $0",
+      "}"
+    ]
+  },
+  "namespace": {
+    "prefix": "namespace",
+    "description": "Namespace eval with header",
+    "body": [
+      "# ----------------------------------------------------------------------",
+      "#  $TM_FILENAME_BASE --",
+      "#",
+      "#",
+      "# ----------------------------------------------------------------------",
+      "namespace eval $TM_FILENAME_BASE {",
+      "    variable ${1:name}",
+      "}"
+    ]
+  },
+  "oo class": {
+    "prefix": ["oo::class", "class"],
+    "description": "TclOO class with header",
+    "body": [
+      "# ----------------------------------------------------------------------",
+      "#  $TM_FILENAME_BASE --",
+      "#",
+      "#",
+      "# ----------------------------------------------------------------------",
+      "oo::class create $TM_FILENAME_BASE {",
+      "    variable ${1:name}",
+      "}"
+    ]
+  },
+  "oo constructor": {
+    "prefix": ["oo::constructor", "constructor"],
+    "description": "TclOO constructor",
+    "body": [
+      "# ----------------------------------------------------------------------",
+      "#  $TM_FILENAME_BASE::constructor --",
+      "#",
+      "#\tConstructor for $TM_FILENAME_BASE",
+      "# ----------------------------------------------------------------------",
+      "oo::define $TM_FILENAME_BASE constructor {${1}} {",
+      "    $0",
+      "}"
+    ]
+  },
+  "oo destructor": {
+    "prefix": ["oo::destructor", "destructor"],
+    "description": "TclOO destructor",
+    "body": [
+      "# ----------------------------------------------------------------------",
+      "#  $TM_FILENAME_BASE::destructor --",
+      "#",
+      "#\tDestructor for $TM_FILENAME_BASE",
+      "# ----------------------------------------------------------------------",
+      "oo::define $TM_FILENAME_BASE destructor {",
+      "    $0",
+      "}"
+    ]
+  },
+  "oo method": {
+    "prefix": ["oo::method", "method"],
+    "description": "TclOO method",
+    "body": [
+      "# ----------------------------------------------------------------------",
+      "#  $TM_FILENAME_BASE::${1:name} --",
+      "#",
+      "#\t${2:description}",
+      "# ----------------------------------------------------------------------",
+      "oo::define $TM_FILENAME_BASE method $1 {${3}} {",
+      "    $0",
+      "}"
+    ]
+  },
+  "oo walker": {
+    "prefix": "oo::walker",
+    "description": "TclOO walker method",
+    "body": [
+      "# ----------------------------------------------------------------------",
+      "#  $TM_FILENAME_BASE::${1:name} --",
+      "#",
+      "#\tWALKER ${2:description}",
+      "# ----------------------------------------------------------------------",
+      "oo::define $TM_FILENAME_BASE method $1 {resultVar ctxVar acc edge node direction} {",
+      "    upvar 1 \\$resultVar result",
+      "    upvar 1 \\$ctxVar ctx",
+      "    $0",
+      "    return 1",
+      "}"
+    ]
+  }
+}

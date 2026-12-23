@@ -1,0 +1,72 @@
+# Realistic tcltest file used by the Test Explorer tests (unit and VS Code host).
+# Do not reorder: the names and order are asserted in src/test/unit/tcltest_controller.test.ts.
+package require tcltest 2.5
+namespace import ::tcltest::*
+
+testConstraint needsMainframe 0
+
+proc double {n} { expr {$n * 2} }
+
+test double-1.1 {doubles an integer} -body {
+    double 21
+} -result 42
+
+test double-1.2 {wrong expectation: shows a diff} -body {
+    double 4
+} -result 9
+
+test "string-2.1" {quoted name, glob matching} -body {
+    string toupper hello
+} -match glob -result HE*
+
+test {list 3.1} {name with a space, multi-line result} -body {
+    list one two\
+        three
+} -result {one two three}
+
+test lines-3.2 {multi-line values in the diff} -body {
+    join {alpha beta} "\n"
+} -result "alpha\nbeta\ngamma"
+
+test error-4.1 {body raises an error} -body {
+    error "boom"
+} -result ok
+
+test error-4.2 {expected error is a pass} -body {
+    double abc
+} -returnCodes error -match glob -result {*non-numeric*}
+
+test skip-5.1 {needs a constraint that is off} -constraints needsMainframe -body {
+    exec /nonexistent
+} -result {}
+
+test setup-6.1 {setup and cleanup} -setup {
+    set tmp [file join [pwd] setup-6.1.tmp]
+    set fd [open $tmp w]
+    fconfigure $fd -translation lf
+} -body {
+    puts $fd data
+    close $fd
+    file size $tmp
+} -cleanup {
+    file delete $tmp
+} -result 5
+
+# test commented-7.1 {never discovered} {} {}
+
+foreach n {1 2} {
+    test dynamic-$n {generated in a loop: not discovered} -body { set n } -result $n
+}
+
+test {glob*chars[1]} {name with glob special characters} -body {
+    return 1
+} -result 1
+
+test old-8.1 {old positional form} {
+    set x 3
+    incr x
+} 4
+
+test double-1.1 {duplicate name: ignored} -body { double 1 } -result 2
+
+cleanupTests

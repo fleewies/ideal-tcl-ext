@@ -1,0 +1,97 @@
+name: Release
+
+# Publishes a GitHub Release with the .vsix attached (nothing goes to the VS Code
+# Marketplace). Two ways to start it:
+# - push a tag such as v0.3.0 (same version as package.json);
+# - run it by hand (Actions > Release > Run workflow) with a commit or branch:
+#   the tag v<package.json version> is created on that commit.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Commit or branch to release (its package.json version gives the tag)
+        required: true
+        default: main
+
+permissions:
+  contents: read
+
+jobs:
+  check-version:
+    name: Version and tag
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.v.outputs.tag }}
+      sha: ${{ steps.v.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.ref || github.ref }}
+      - id: v
+        name: Compare tag and package.json version
+        run: |
+          version=$(node -p "require('./package.json').version")
+          tag="v$version"
+          if [ "$GITHUB_EVENT_NAME" = push ]; then
+            if [ "$tag" != "$GITHUB_REF_NAME" ]; then
+              echo "::error::Tag $GITHUB_REF_NAME does not match package.json version $version"
+              exit 1
+            fi
+          elif git ls-remote --exit-code --tags origin "refs/tags/$tag" >/dev/null; then
+            echo "::error::Tag $tag already exists: bump the version in package.json"
+            exit 1
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          echo "Releasing $tag from $(git rev-parse HEAD)"
+
+  build:
+    name: Build and test (Windows)
+    needs: check-version
+    uses: ./.github/workflows/ci.yml
+    with:
+      ref: ${{ needs.check-version.outputs.sha }}
+
+  release:
+    name: GitHub Release
+    needs: [check-version, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ needs.check-version.outputs.tag }}
+      SHA: ${{ needs.check-version.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ needs.check-version.outputs.sha }}
+
+      - uses: actions/download-artifact@v6
+        with:
+          name: vscode-tcl-tk-vsix
+          path: dist
+
+      - name: Release notes from CHANGELOG.md
+        run: |
+          version="${TAG#v}"
+          awk -v h="## $version" '$0 == h {on=1; next} /^## / && on {exit} on' CHANGELOG.md > notes.md
+          cat >> notes.md <<'NOTES'
+
+          ### Install
+
+          Download the `.vsix` below, then in VS Code: Extensions view (`Ctrl+Shift+X`) → `...` menu →
+          **Install from VSIX...** and pick the file. Or from a terminal: `code --install-extension vscode-tcl-tk-<version>.vsix`.
+          NOTES
+          cat notes.md
+
+      # On a manual run, --target creates the tag on the released commit.
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$TAG" dist/*.vsix \
+            --title "$TAG" \
+            --notes-file notes.md \
+            --target "$SHA"

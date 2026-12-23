@@ -1,0 +1,6 @@
+.TH options n 8.6 Tk "Tk Built-In Commands"
+.SH NAME
+options \- Standard options
+.SH DESCRIPTION
+.OP \-text text Text
+Text to show.

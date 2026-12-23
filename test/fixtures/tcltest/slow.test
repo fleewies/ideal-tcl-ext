@@ -1,0 +1,19 @@
+# One fast test, then one that sleeps: used to test cancellation.
+package require tcltest 2.5
+namespace import ::tcltest::*
+
+test slow-1.1 {fast} -body { return 1 } -result 1
+
+test slow-1.2 {sleeps for a minute} -body {
+    if {[info exists ::env(TCLTEST_PIDFILE)]} {
+        set fd [open $::env(TCLTEST_PIDFILE) w]
+        fconfigure $fd -translation lf
+        puts $fd [pid]
+        flush $fd
+        close $fd
+    }
+    after 60000
+    return 1
+} -result 1
+
+cleanupTests

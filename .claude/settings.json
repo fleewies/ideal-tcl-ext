@@ -1,0 +1,11 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(./package-lock.json)",
+      "Read(./node_modules/**)",
+      "Read(./out/**)",
+      "Read(./.vscode-test/**)",
+      "Read(./**/*.vsix)"
+    ]
+  }
+}
