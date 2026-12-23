@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Highlighting: double-quoted strings are colored as strings in Dark Modern and Light Modern themes; variables (`$name`, `${name}`) and command substitutions (`[...]`) inside strings keep their own colors.
+- Highlighting: `for` loop second argument (`{condition}`) is now recognized as an expression context, so operators inside it are colored blue.
 - Highlighting: expression operators inside `expr`/`if`/`elseif`/`while` braces are now colored blue in Dark Modern and Light Modern themes; word operators (`eq`, `ne`, `in`, `ni`, `lt`, `gt`, `le`, `ge`) use the `keyword.operator.wordlike` scope and symbol operators (`==`, `!=`, `<`, `>`, `<=`, `>=`, `&&`, `||`, arithmetic, bitwise) use the `keyword.operator.expression` scope, both of which VS Code's built-in themes render in blue.
 - Highlighting: `expr`/`if`/`elseif`/`while` expression braces now activate expression context even when separated from the keyword by a tab or multiple spaces, so word operators (`eq`, `ne`, `in`, `ni`) and symbol operators are highlighted correctly in those cases.
 - Completion: the language server identifies the command under the cursor (also inside `[...]`, bodies and after `;`) and offers its sub-commands (`string`, `dict`, `info`, `file`, widget methods, package ensembles), its options with the ones not yet used and their enumerated values (`-relief`, `-side`, `lsort -integer`...), and the methods of classes and objects (`my`, `$obj`). Signature help (space and `-`) shows the expected arguments with the active parameter, for procs, methods, builtins and package commands; package commands are also offered as command names. Specification: `docs/specs/completion.md`.

@@ -11,7 +11,7 @@ set x 10 ;# trailing comment
 #         ^ comment.line.number-sign.tcl punctuation.definition.comment.tcl
 
 puts "not # a comment"
-#     ^^^^^^^^^^^^^^^ meta.string.quoted.double.tcl
+#     ^^^^^^^^^^^^^^^ string.quoted.double.tcl
 #     ^^^^^^^^^^^^^^^ - comment
 
 proc greet {name {greeting Hello}} {
@@ -70,4 +70,16 @@ set result $::ns::value
 set long "line one \
 #                  ^ constant.character.escape.line-continuation.tcl
     line two"
-#           ^ meta.string.quoted.double.tcl punctuation.definition.string.end.tcl
+#           ^ string.quoted.double.tcl punctuation.definition.string.end.tcl
+
+# Double-quoted strings: text gets string color, variables and commands keep their own color
+set msg "hello world"
+#        ^^^^^^^^^^^ string.quoted.double.tcl
+#        ^^^^^^^^^^^ - variable.tcl
+set greet "toto ${tutu}"
+#          ^^^^ string.quoted.double.tcl
+#               ^^ - string.quoted.double.tcl
+#                ^^^^ variable.tcl
+set cmd "result: [expr {1+1}]"
+#        ^^^^^^^^ string.quoted.double.tcl
+#                 ^ - string.quoted.double.tcl

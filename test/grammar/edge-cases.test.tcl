@@ -7,7 +7,7 @@ set q {"}
 #       ^ punctuation.section.block.end.tcl
 puts "after"
 # <---- keyword.control.builtin.tcl
-#    ^^^^^^^ meta.string.quoted.double.tcl
+#    ^^^^^^^ string.quoted.double.tcl
 
 # --- comment right after the `{` of a script body
 if {$x} { # note
