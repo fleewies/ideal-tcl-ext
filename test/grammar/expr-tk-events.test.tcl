@@ -47,3 +47,14 @@ bind .t <Double-Button-1> {
 }
 event generate .t <<Paste>>
 #                 ^^^^^^^^^ constant.other.event.tk
+
+# for: second argument is an expression, first and third are scripts
+for {set i 0} {$i < 10} {incr i} {}
+#              ^ - keyword.control.tcl
+#                 ^ keyword.operator.expression.tcl
+for {set i 0} {$i ne $end} {incr i} {}
+#                 ^^ keyword.operator.wordlike.tcl
+for {set i ${n}} {$i < 10} {incr i} {}
+#                    ^ keyword.operator.expression.tcl
+for {set i ${n}} {$i ne $end} {incr i} {}
+#                    ^^ keyword.operator.wordlike.tcl

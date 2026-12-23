@@ -1,6 +1,8 @@
 /**
  * Verifies that expression operators get the blue (#569cd6 dark / #0000ff light) color
- * in Dark Modern and Light Modern themes, not the default grey/black operator color.
+ * and strings get the standard string color (#ce9178 dark / #a31515 light) in Dark Modern
+ * and Light Modern themes; also verifies variables and [commands] inside strings keep their
+ * own (non-string) color.
  *
  * Uses vscode-textmate with inline theme rules derived from VS Code's built-in
  * dark_vs.json and light_vs.json base themes.
@@ -14,7 +16,7 @@ import { loadWASM, createOnigScanner, createOnigString } from 'vscode-oniguruma'
 const grammarPath = path.resolve(__dirname, '..', '..', '..', 'syntaxes', 'tcl.tmLanguage.json');
 const wasmPath = path.resolve(__dirname, '..', '..', '..', 'node_modules', 'vscode-oniguruma', 'release', 'onig.wasm');
 
-/** Minimal rules from dark_vs.json relevant to operator coloring. */
+/** Minimal rules from dark_vs.json relevant to operator and string coloring. */
 const DARK_THEME: IRawTheme = {
   name: 'Dark Modern (inline)',
   settings: [
@@ -35,10 +37,11 @@ const DARK_THEME: IRawTheme = {
       ],
       settings: { foreground: '#569cd6' },
     },
+    { scope: ['string', 'meta.embedded.assembly'], settings: { foreground: '#ce9178' } },
   ],
 };
 
-/** Minimal rules from light_vs.json relevant to operator coloring. */
+/** Minimal rules from light_vs.json relevant to operator and string coloring. */
 const LIGHT_THEME: IRawTheme = {
   name: 'Light Modern (inline)',
   settings: [
@@ -59,6 +62,7 @@ const LIGHT_THEME: IRawTheme = {
       ],
       settings: { foreground: '#0000ff' },
     },
+    { scope: ['string', 'meta.embedded.assembly'], settings: { foreground: '#a31515' } },
   ],
 };
 
@@ -120,9 +124,9 @@ suite('Grammar colour verification', function () {
         for (const t of toks) {
           if (t.text.trim() === substr) { return t.color; }
         }
-        // also try prefix match for multi-char tokens that may include trailing chars
+        // also try substring match — tokenizeLine2 merges adjacent tokens with the same color
         for (const t of toks) {
-          if (t.text.includes(substr) && t.text.trim().startsWith(substr)) { return t.color; }
+          if (t.text.includes(substr)) { return t.color; }
         }
         throw new Error(`"${substr}" not found in tokenized line "${line}"\n  tokens: ${JSON.stringify(toks)}`);
       }
@@ -177,6 +181,65 @@ suite('Grammar colour verification', function () {
         const grey = themeName === 'Dark Modern' ? '#d4d4d4' : '#000000';
         assert.notStrictEqual(colorOf('if {$a ne $b} {}', 'ne'), grey,
           'ne must not fall back to plain keyword.operator color');
+      });
+
+      // for-loop: second argument is an expression
+      test('symbol operator "<" in for condition is blue', function () {
+        assert.strictEqual(colorOf('for {set i 0} {$i < 10} {incr i} {}', '<'), blue,
+          '< in for condition should be blue');
+      });
+
+      test('word operator "ne" in for condition is blue', function () {
+        assert.strictEqual(colorOf('for {set i 0} {$i ne $end} {incr i} {}', 'ne'), blue,
+          'ne in for condition should be blue');
+      });
+
+      test('symbol operator "<" in for condition with nested-brace init is blue', function () {
+        assert.strictEqual(colorOf('for {set i ${n}} {$i < 10} {incr i} {}', '<'), blue,
+          '< in for condition with ${n} init should be blue');
+      });
+
+      test('word operator "ne" in for condition with nested-brace init is blue', function () {
+        assert.strictEqual(colorOf('for {set i ${n}} {$i ne $end} {incr i} {}', 'ne'), blue,
+          'ne in for condition with ${n} init should be blue');
+      });
+
+      // String coloring — note: vscode-textmate merges adjacent tokens with the same color,
+      // so the opening " and string text may appear as one token (e.g. '"hello world"').
+      // We use a helper that finds ANY token whose text contains the target substring.
+      test('string text is colored as a string', function () {
+        const strColor = themeName === 'Dark Modern' ? '#ce9178' : '#a31515';
+        const toks = tokenColors('puts "hello world"');
+        const strTok = toks.find(t => t.text.includes('hello'));
+        assert.ok(strTok, 'token containing "hello" not found');
+        assert.strictEqual(strTok.color, strColor, 'string text must have the string color');
+      });
+
+      test('variable $name inside string keeps variable color (not string color)', function () {
+        const strColor = themeName === 'Dark Modern' ? '#ce9178' : '#a31515';
+        const toks = tokenColors('puts "hello $name"');
+        // tokenizeLine2 merges $name into one token (variable color, different from string color)
+        const varTok = toks.find(t => t.text.includes('$name'));
+        assert.ok(varTok, '"$name" token not found');
+        assert.notStrictEqual(varTok.color, strColor, '$name must not have string color');
+      });
+
+      test('"${tutu}" variable inside string keeps variable color', function () {
+        const strColor = themeName === 'Dark Modern' ? '#ce9178' : '#a31515';
+        const toks = tokenColors('puts "toto ${tutu}"');
+        // tokenizeLine2 merges ${tutu} into one token (variable color, different from string color)
+        const varTok = toks.find(t => t.text.includes('${tutu}'));
+        assert.ok(varTok, '"${tutu}" token not found');
+        assert.notStrictEqual(varTok.color, strColor, '${tutu} must not have string color');
+      });
+
+      test('[command] inside string is not colored as string', function () {
+        const strColor = themeName === 'Dark Modern' ? '#ce9178' : '#a31515';
+        const toks = tokenColors('puts "result: [expr {1+1}]"');
+        // tokenizeLine2 merges [expr... into one token; find any token starting with '['
+        const cmdTok = toks.find(t => t.text.trim().startsWith('['));
+        assert.ok(cmdTok, 'command substitution token not found');
+        assert.notStrictEqual(cmdTok.color, strColor, '[expr...] must not have string color');
       });
     });
   }

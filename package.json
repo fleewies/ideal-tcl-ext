@@ -2,7 +2,7 @@
   "name": "vscode-tcl-tk",
   "displayName": "Tcl/Tk",
   "description": "Tcl/Tk 8.6 language support: syntax highlighting (with embedded SQLite SQL), snippets, run commands, a debugger and a language server (outline, go to definition, references, completion, hover, diagnostics).",
-  "version": "0.6.0-b11",
+  "version": "0.6.0-b12",
   "publisher": "fleewies",
   "license": "UNLICENSED",
   "private": true,
@@ -64,6 +64,9 @@
         "path": "./syntaxes/tcl.tmLanguage.json",
         "embeddedLanguages": {
           "meta.embedded.block.sql": "sql"
+        },
+        "tokenTypes": {
+          "string.quoted.double.tcl": "other"
         }
       }
     ],

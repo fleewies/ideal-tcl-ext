@@ -109,6 +109,9 @@
           "include": "#string"
         },
         {
+          "include": "#for-condition"
+        },
+        {
           "include": "#expr-braces"
         },
         {
@@ -307,13 +310,13 @@
       "begin": "(?<![^\\s;\\[{])\"",
       "beginCaptures": {
         "0": {
-          "name": "meta.string.quoted.double.tcl punctuation.definition.string.begin.tcl"
+          "name": "string.quoted.double.tcl punctuation.definition.string.begin.tcl"
         }
       },
       "end": "\"",
       "endCaptures": {
         "0": {
-          "name": "meta.string.quoted.double.tcl punctuation.definition.string.end.tcl"
+          "name": "string.quoted.double.tcl punctuation.definition.string.end.tcl"
         }
       },
       "patterns": [
@@ -335,13 +338,13 @@
       "begin": "(?<![^\\s;\\[{])\"",
       "beginCaptures": {
         "0": {
-          "name": "meta.string.quoted.double.tcl punctuation.definition.string.begin.tcl"
+          "name": "string.quoted.double.tcl punctuation.definition.string.begin.tcl"
         }
       },
       "end": "\"|(?=\\})",
       "endCaptures": {
         "0": {
-          "name": "meta.string.quoted.double.tcl punctuation.definition.string.end.tcl"
+          "name": "string.quoted.double.tcl punctuation.definition.string.end.tcl"
         }
       },
       "patterns": [
@@ -365,21 +368,21 @@
     "string-escape": {
       "patterns": [
         {
-          "name": "meta.string.quoted.double.tcl constant.character.escape.line-continuation.tcl",
+          "name": "string.quoted.double.tcl constant.character.escape.line-continuation.tcl",
           "match": "\\\\$"
         },
         {
-          "name": "meta.string.quoted.double.tcl constant.character.escape.tcl",
+          "name": "string.quoted.double.tcl constant.character.escape.tcl",
           "match": "\\\\(?:x[0-9A-Fa-f]{1,2}|u[0-9A-Fa-f]{1,4}|U[0-9A-Fa-f]{1,8}|[0-7]{1,3}|.)"
         }
       ]
     },
     "string-text": {
-      "name": "meta.string.quoted.double.tcl",
+      "name": "string.quoted.double.tcl",
       "match": "[^\"\\\\$\\[{}]+|."
     },
     "balanced-braces-in-string": {
-      "name": "meta.string.quoted.double.tcl",
+      "name": "string.quoted.double.tcl",
       "begin": "\\{",
       "end": "\\}",
       "patterns": [
@@ -654,6 +657,9 @@
         },
         {
           "include": "#string"
+        },
+        {
+          "include": "#for-condition"
         },
         {
           "include": "#expr-braces"
@@ -1479,6 +1485,26 @@
           "name": "punctuation.section.block.end.tcl"
         }
       },
+      "patterns": [
+        {
+          "include": "#expr-body"
+        }
+      ]
+    },
+    "for-condition": {
+      "begin": "(?<=\\bfor[ \\t]+)\\{(?:[^{}]|\\{[^{}]*\\})*\\}[ \\t]+(\\{)",
+      "beginCaptures": {
+        "1": {
+          "name": "punctuation.section.block.begin.tcl"
+        }
+      },
+      "end": "\\}",
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.section.block.end.tcl"
+        }
+      },
+      "contentName": "meta.block.tcl meta.expression.tcl",
       "patterns": [
         {
           "include": "#expr-body"

@@ -61,10 +61,10 @@ puts $x
 #     ^ variable.tcl
 #     ^ - support.type
 error "\[$args\] returned nothing"
-#      ^^ meta.string.quoted.double.tcl constant.character.escape.tcl
+#      ^^ string.quoted.double.tcl constant.character.escape.tcl
 #         ^^^^ variable.tcl
 #         ^^^^ - string
-#                  ^^^^^^^^^ meta.string.quoted.double.tcl
+#                  ^^^^^^^^^ string.quoted.double.tcl
 puts "${xPath}/Wert"
 #       ^^^^^ variable.tcl
 #       ^^^^^ - string
