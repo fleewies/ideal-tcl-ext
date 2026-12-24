@@ -200,18 +200,20 @@ proc ::tcldbg::addMethod {file start end name body} {
     variable meths
     set key [fileKey $file]
     set ::tcldbg::keyFile($key) $file
-    set list {}
-    if {[info exists meths($key)]} {
+    # (The search first: rebuilding the list for each method of a big file
+    # is slow.)
+    if {[info exists meths($key)] && [lsearch -integer -index 0 $meths($key) $start] >= 0} {
+        set list {}
         foreach m $meths($key) {
             if {[lrange $m 0 1] ne [list $start $end]} {
                 lappend list $m
             }
         }
+        set meths($key) $list
     }
     # Its class is found when it gets a breakpoint (see syncMethod).
-    lappend list [list $start $end {} $name $body]
-    set meths($key) $list
-    syncMethod $key {*}[lindex $list end]
+    lappend meths($key) [list $start $end {} $name $body]
+    syncMethod $key $start $end {} $name $body
 }
 
 # Looks for a method defined by a text without a file in file `key`, which
@@ -269,7 +271,7 @@ proc ::tcldbg::mapLines {text} {
 # method's name ({}: the last one of the text, or the first one from line
 # `first`, from 1).
 proc ::tcldbg::bodyLines {mapped name body {first 0}} {
-    lassign $mapped text map
+    lassign $mapped text map starts
     set at -1
     if {$first} {
         set n [expr {[llength $map] ? [lsearch -integer -sorted -bisect $map [expr {$first - 1}]] : $first - 1}]
@@ -294,7 +296,13 @@ proc ::tcldbg::bodyLines {mapped name body {first 0}} {
     if {$at < 0} {
         return {}
     }
-    set first [regexp -all \n [string range $text 0 $at-1]]
+    if {[llength $starts]} {
+        # (Counting the lines from the start of a big file for each of its
+        # methods takes seconds.)
+        set first [lsearch -integer -sorted -bisect $starts $at]
+    } else {
+        set first [regexp -all \n [string range $text 0 $at-1]]
+    }
     set out {}
     for {set i 0; set n [regexp -all \n $body]} {$i <= $n} {incr i} {
         set l [expr {$first + $i}]
