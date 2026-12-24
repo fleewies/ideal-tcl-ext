@@ -203,7 +203,8 @@ export function runQuery(tclsh: string, req: RunRequest, opts?: RunOptions): Pro
    - `auto`: integer when `string is wide -strict`, else real when `string is double -strict`, else text.
    Parameters that are referenced by the SQL but missing from `params` are bound as NULL (SQLite's default).
 4. Execution: `db eval $sql row { ... }`. Each row is appended to the current result set; a new result
-   set starts when `$row(*)` differs from the current set's columns. Values: NULL → JSON `null`; every
+   set starts when `$row(*)` differs from the current set's columns. Columns of the same name (`SELECT a.id, b.id`)
+   keep their own values (write trace on `row`). Values: NULL → JSON `null`; every
    other value → JSON string (integers and reals as Tcl prints them, blobs as their bytes in the string).
    After `maxRows` rows in total, stop (`break`); `truncated` is true only when at least one more row
    existed (exactly `maxRows` rows is not truncated).
