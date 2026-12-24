@@ -8,7 +8,10 @@ source [file join $::sqr_here .. lsp json.tcl]
 fconfigure stdin -translation binary -encoding utf-8
 fconfigure stdout -translation binary -encoding utf-8
 
-namespace eval ::sqr {}
+namespace eval ::sqr {
+    # Values set in the row array of `execute`, in order (see rowValue).
+    variable values {}
+}
 
 proc ::sqr::finish {json} {
     puts -nonewline stdout $json
@@ -59,6 +62,15 @@ proc ::sqr::convert {name value type} {
     }
 }
 
+# Write trace on the row array of `db eval`. The array has one element for all
+# the columns of the same name (SELECT a.id, b.id): only the order in which its
+# elements are set gives the value of each column.
+proc ::sqr::rowValue {array column op} {
+    variable values
+    upvar 1 $array row
+    lappend values $row($column)
+}
+
 # Runs $sql with the parameters set as variables of this proc's frame (db eval
 # reads $x / :x / @x there). Returns a dict: results truncated elapsed.
 proc ::sqr::execute {_sq_db _sq_sql _sq_params _sq_max _sq_null} {
@@ -79,6 +91,8 @@ proc ::sqr::execute {_sq_db _sq_sql _sq_params _sq_max _sq_null} {
     set _sq_count 0
     set _sq_first 1
     set _sq_trunc 0
+    set ::sqr::values {}
+    trace add variable _sq_row write ::sqr::rowValue
     set _sq_t0 [clock microseconds]
     $_sq_db eval $_sq_sql _sq_row {
         if {$_sq_count >= $_sq_max} {
@@ -94,14 +108,15 @@ proc ::sqr::execute {_sq_db _sq_sql _sq_params _sq_max _sq_null} {
             set _sq_rows {}
         }
         set _sq_vals {}
-        foreach _sq_c $_sq_cols {
-            set _sq_v $_sq_row($_sq_c)
+        # (The list of the columns, element `*`, is set before the first row.)
+        foreach _sq_v [lrange $::sqr::values end-[expr {[llength $_sq_cols] - 1}] end] {
             if {$_sq_v eq $_sq_null} {
                 lappend _sq_vals null
             } else {
                 lappend _sq_vals [json::str $_sq_v]
             }
         }
+        set ::sqr::values {}
         lappend _sq_rows [json::arr $_sq_vals]
         incr _sq_count
     }

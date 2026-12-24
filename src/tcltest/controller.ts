@@ -17,10 +17,42 @@ const RUNNER = path.join(__dirname, '..', '..', 'resources', 'tcltest-runner.tcl
 
 export const MISSING_INTERPRETER = 'tclsh (Tcl/Tk 8.6) was not found. Set "tcl.tclshPath".';
 
+/** Exit code of tcltest-runner.tcl when the test file stops on an error. */
+const RUNNER_ERROR = 70;
+
+/** How a run of a test file ended. */
+interface RunEnd {
+  /** The file could not be run. */
+  error?: string;
+  /** Exit code or signal, when the process did not end normally. */
+  exit?: number | string;
+  /** What the process wrote on stderr (its end). */
+  stderr?: string;
+}
+
+/** What tcltest reported for one file. */
+interface Reported { started: Set<string>; done: Set<string>; failed: boolean }
+
 interface DebugRun {
   parser: TcltestOutputParser;
   onEvents: (events: TestEvent[]) => void;
   session?: vscode.DebugSession;
+  exit?: number;
+  stderr?: string;
+}
+
+/** Message when the test file stopped before its end, else undefined. */
+function stopMessage(end: RunEnd, seen: Reported): string | undefined {
+  if (end.exit === undefined) {
+    return undefined;
+  }
+  // A test file may end with `exit 1` when tests failed: that is a normal end.
+  const midTest = [...seen.started].some((id) => !seen.done.has(id));
+  if (typeof end.exit === 'number' && end.exit !== RUNNER_ERROR && seen.failed && !midTest) {
+    return undefined;
+  }
+  const how = typeof end.exit === 'string' ? `signal ${end.exit}` : end.exit === RUNNER_ERROR ? 'error' : `exit code ${end.exit}`;
+  return `The test file stopped before its end (${how}).\n${end.stderr ?? ''}`.trim();
 }
 
 function includePatterns(): string[] {
@@ -181,30 +213,32 @@ export function registerTcltest(context: vscode.ExtensionContext): vscode.TestCo
   // ------------------------------------------------------------------ Run
 
   /** Applies tcltest events to the items of one file. */
-  function reporter(run: vscode.TestRun, file: vscode.TestItem, done: Set<string>) {
+  function reporter(run: vscode.TestRun, file: vscode.TestItem, seen: Reported) {
     const byName = new Map<string, vscode.TestItem>();
     file.children.forEach((c) => byName.set(c.label, c));
     return (events: TestEvent[]): void => {
       for (const ev of events) {
+        seen.failed ||= ev.kind === 'failed';
         const item = byName.get(ev.name);
         if (!item) {
           continue;
         }
         switch (ev.kind) {
           case 'start':
+            seen.started.add(item.id);
             run.started(item);
             break;
           case 'passed':
-            done.add(item.id);
+            seen.done.add(item.id);
             run.passed(item);
             break;
           case 'skipped':
-            done.add(item.id);
+            seen.done.add(item.id);
             run.appendOutput(`${ev.name}: skipped (${ev.reason})\r\n`, undefined, item);
             run.skipped(item);
             break;
           case 'failed': {
-            done.add(item.id);
+            seen.done.add(item.id);
             let msg: vscode.TestMessage;
             if (ev.expected !== undefined && ev.actual !== undefined) {
               msg = new vscode.TestMessage(
@@ -229,7 +263,7 @@ export function registerTcltest(context: vscode.ExtensionContext): vscode.TestCo
   function runProcess(
     tclsh: string, file: vscode.Uri, names: string[] | undefined, run: vscode.TestRun,
     onEvents: (events: TestEvent[]) => void, token: vscode.CancellationToken,
-  ): Promise<{ error?: string }> {
+  ): Promise<RunEnd> {
     return new Promise((resolve) => {
       const parser = new TcltestOutputParser();
       let child: ChildProcessWithoutNullStreams;
@@ -241,7 +275,8 @@ export function registerTcltest(context: vscode.ExtensionContext): vscode.TestCo
         return;
       }
       let settled = false;
-      const finish = (result: { error?: string }): void => {
+      let stderr = '';
+      const finish = (result: RunEnd): void => {
         if (!settled) {
           settled = true;
           sub.dispose();
@@ -259,10 +294,11 @@ export function registerTcltest(context: vscode.ExtensionContext): vscode.TestCo
       };
       child.stdout.on('data', onData);
       child.stderr.on('data', onData);
+      child.stderr.on('data', (data: Buffer) => { stderr = (stderr + data.toString('utf8')).slice(-4000); });
       child.on('error', (err) => finish({ error: err.message }));
-      child.on('close', () => {
+      child.on('close', (code, signal) => {
         onEvents(parser.flush());
-        finish({});
+        finish({ exit: signal ?? (code || undefined), stderr });
       });
     });
   }
@@ -271,7 +307,7 @@ export function registerTcltest(context: vscode.ExtensionContext): vscode.TestCo
   function runDebug(
     file: vscode.Uri, names: string[] | undefined, onEvents: (events: TestEvent[]) => void,
     token: vscode.CancellationToken,
-  ): Promise<{ error?: string }> {
+  ): Promise<RunEnd> {
     return new Promise((resolve) => {
       const key = `tcltest-${++runCounter}`;
       const entry: DebugRun = { parser: new TcltestOutputParser(), onEvents };
@@ -288,7 +324,7 @@ export function registerTcltest(context: vscode.ExtensionContext): vscode.TestCo
         [TEST_RUN_KEY]: key,
       };
       const subs: vscode.Disposable[] = [];
-      const finish = (result: { error?: string }): void => {
+      const finish = (result: RunEnd): void => {
         subs.forEach((s) => s.dispose());
         onEvents(entry.parser.flush());
         debugRuns.delete(key);
@@ -297,7 +333,7 @@ export function registerTcltest(context: vscode.ExtensionContext): vscode.TestCo
       subs.push(
         vscode.debug.onDidTerminateDebugSession((s) => {
           if (s.configuration[TEST_RUN_KEY] === key) {
-            finish({});
+            finish({ exit: entry.exit, stderr: entry.stderr });
           }
         }),
         token.onCancellationRequested(() => {
@@ -324,8 +360,19 @@ export function registerTcltest(context: vscode.ExtensionContext): vscode.TestCo
           return undefined;
         }
         entry.session = session;
+        let stopping = false;
         return {
-          onDidSendMessage(m: { type?: string; event?: string; body?: { category?: string; output?: string } }) {
+          onWillReceiveMessage(m: { command?: string }) {
+            // The user stops the session: not the end of the test file.
+            stopping ||= m.command === 'terminate' || m.command === 'disconnect';
+          },
+          onDidSendMessage(m: { type?: string; event?: string; body?: { category?: string; output?: string; exitCode?: number } }) {
+            if (m.type === 'event' && m.event === 'exited' && !stopping) {
+              entry.exit = m.body?.exitCode || undefined;
+            }
+            if (m.type === 'event' && m.event === 'output' && m.body?.category === 'stderr') {
+              entry.stderr = ((entry.stderr ?? '') + (m.body.output ?? '')).slice(-4000);
+            }
             if (m.type === 'event' && m.event === 'output' && typeof m.body?.output === 'string'
               && m.body.category !== 'console') {
               entry.onEvents(entry.parser.feed(m.body.output));
@@ -392,30 +439,30 @@ export function registerTcltest(context: vscode.ExtensionContext): vscode.TestCo
         const everything = !selected && children.length === file.children.size;
         const names = everything ? undefined : children.map((c) => c.label);
 
-        const done = new Set<string>();
-        let error: string | undefined;
+        const seen: Reported = { started: new Set(), done: new Set(), failed: false };
+        let end: RunEnd;
         if (!tclsh) {
-          error = MISSING_INTERPRETER;
+          end = { error: MISSING_INTERPRETER };
           if (!reported) {
             reported = true;
             // Not awaited: the notification stays open until the user closes it.
             void reportMissingInterpreter('tclsh');
           }
         } else {
-          const onEvents = reporter(run, file, done);
-          const result = debug
+          const onEvents = reporter(run, file, seen);
+          end = debug
             ? await runDebug(file.uri, names, onEvents, token)
             : await runProcess(tclsh as string, file.uri, names, run, onEvents, token);
-          error = result.error;
         }
         if (token.isCancellationRequested) {
           break;
         }
+        const error = end.error ?? stopMessage(end, seen);
         if (error) {
-          for (const c of children) {
-            if (!done.has(c.id)) {
-              run.errored(c, new vscode.TestMessage(error));
-            }
+          const left = children.filter((c) => !seen.done.has(c.id));
+          // Every test has its result: the error comes after them, the file shows it.
+          for (const item of left.length ? left : [file]) {
+            run.errored(item, new vscode.TestMessage(error));
           }
         }
       }

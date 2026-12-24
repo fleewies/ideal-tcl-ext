@@ -100,6 +100,48 @@ suite('Hot reload (real tclsh)', function () {
     assert.doesNotMatch(client.output('stdout'), /toplevel-ran-again/);
   });
 
+  test('a file the program did not load is ignored, even with procs of the same name', async () => {
+    const other = path.join(dir, 'other.tcl');
+    fs.writeFileSync(other, 'proc greet {name} { return OTHER }\nproc fresh {} {}\n');
+    await running();
+    // Twice, and with a breakpoint in it: the agent reads the file then, not the program.
+    await client.request('setBreakpoints', { source: { path: other }, breakpoints: [{ line: 1 }] });
+    for (let i = 0; i < 2; i++) {
+      const r = (await client.request('tclHotReload', { path: other })).body as HotResult;
+      assert.deepStrictEqual(r, { reloaded: [], unchanged: 0, errors: [] });
+    }
+    assert.match(client.output('console'), /other\.tcl ignor/);
+    const n = client.output('stdout').length;
+    await client.waitOutput(() => client.output('stdout').length > n + 40);
+    assert.ok(!client.output('stdout').includes('OTHER'));
+  });
+
+  test('a file read and evaluated, and a file sourced by another path, are reloaded', async function () {
+    const lib = (v: number): string => `proc evaluated {} { return e${v} }\n`;
+    const mod = (v: number): string => `proc linked {} { return l${v} }\n`;
+    const libFile = path.join(dir, 'lib.tcl');
+    const modFile = path.join(dir, 'mod.tcl');
+    fs.writeFileSync(libFile, lib(1));
+    fs.writeFileSync(modFile, mod(1));
+    try {
+      fs.symlinkSync(modFile, path.join(dir, 'link.tcl'));
+    } catch {
+      this.skip(); // Windows without the right to create links
+    }
+    fs.writeFileSync(file, [
+      'cd [file dirname [info script]]', 'set f [open lib.tcl]', 'eval [read $f]', 'close $f', 'source link.tcl',
+      'for {set i 0} {$i < 400} {incr i} { puts "[evaluated] [linked]"; after 25 }', ''].join('\n'));
+    await client.start({ program: file, interpreterPath: tclsh });
+    await waitFor(/e1 l1/);
+    fs.writeFileSync(libFile, lib(2));
+    fs.writeFileSync(modFile, mod(2));
+    for (const f of [libFile, modFile]) {
+      const r = (await client.request('tclHotReload', { path: f })).body as HotResult;
+      assert.strictEqual(r.reloaded.length, 1, `${f}: ${JSON.stringify(r)}`);
+    }
+    await waitFor(/e2 l2/);
+  });
+
   test('a TclOO method is reloaded', async () => {
     await running();
     edit('"oo-v1-$i"', '"oo-v2-$i"');

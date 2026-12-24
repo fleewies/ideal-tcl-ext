@@ -14,7 +14,7 @@
 # one (fileOf, see realFile). Procs that only moved (lines added above) are
 # defined again too, for the same reason. A running call goes on with the
 # old code; the next calls use the new one. Not reloaded: code outside
-# procs and methods, precompiled files, itcl.
+# procs and methods, precompiled files, itcl, files the program did not load.
 
 namespace eval ::tcldbg {
     # fileOf(<temporary file>): the real file; hotOn: 1 once there is one.
@@ -24,6 +24,9 @@ namespace eval ::tcldbg {
     # 1 while a definition is only compiled to check it (see onProc).
     variable hotSkip 0
     variable hotSeq 0
+    # filesRead(<fileKey>): the Tcl files the program sourced or opened.
+    variable filesRead
+    array set filesRead {}
 }
 
 proc ::tcldbg::realFile {f} {
@@ -178,9 +181,10 @@ proc ::tcldbg::liveDef {d} {
     }
 }
 
-# Argument lists compared as Tcl does: {a {b 1}} == {a {b 1}}, {{a}} == {a}.
+# Argument lists compared as Tcl does: {{a}} == {a}, {b ""} == {b {}} (Tcl
+# gives the second form back).
 proc ::tcldbg::normArgs {args} {
-    return [lmap a $args {expr {[llength $a] == 1 ? [lindex $a 0] : $a}}]
+    return [lmap a $args {expr {[llength $a] == 1 ? [lindex $a 0] : [list {*}$a]}}]
 }
 
 # Compiles a definition (a scratch proc) without running it. Returns "" when
@@ -188,32 +192,20 @@ proc ::tcldbg::normArgs {args} {
 proc ::tcldbg::checkDef {d} {
     variable hotSkip
     # (Tcl compiles a script with a syntax error into code that fails when
-    # it runs: the compile check below misses it.)
+    # it runs: the compile check below does not fail.)
     foreach part [list [dict get $d args] [dict get $d body]] {
         if {![info complete $part\n]} {
             return "syntax error (missing close-brace, bracket or quote)"
         }
     }
-    # Each command of the body must be a well-formed list of words (this
-    # catches `"abc"def`: extra characters after close-quote).
-    set buf {}
-    foreach l [split [dict get $d body] \n] {
-        if {$buf eq "" && [regexp {^\s*(#|$)} $l]} {
-            continue
-        }
-        append buf [expr {$buf eq "" ? "" : "\n"}] $l
-        if {![info complete $buf\n] || [regexp {(^|[^\\])(\\\\)*\\$} $buf]} {
-            continue
-        }
-        if {[string first \[ $buf] < 0 && [catch {llength $buf} e]} {
-            return "syntax error: $e"
-        }
-        set buf {}
-    }
     set hotSkip 1
     try {
         proc ::tcldbg::hotCheck [dict get $d args] [dict get $d body]
-        ::tcl::unsupported::disassemble proc ::tcldbg::hotCheck
+        set code [::tcl::unsupported::disassemble proc ::tcldbg::hotCheck]
+        # `"abc"def`: Tcl compiles the error itself (its text and its options, then `syntax`).
+        if {[regexp {"(extra characters after close-(?:quote|brace))"\s*\n(?:[^\n]* push\d [^\n]*\n)?\s*\(\d+\) syntax } $code - msg]} {
+            return "syntax error: $msg"
+        }
         return {}
     } on error {msg} {
         return $msg
@@ -247,6 +239,51 @@ proc ::tcldbg::knownLine {key d} {
     return {}
 }
 
+# `enter` trace on ::source and ::open: remembers the Tcl files the program
+# reads (`open`: a file read and then evaluated).
+proc ::tcldbg::onRead {cmd op} {
+    catch {
+        # (Not the agent's own reads: files with breakpoints, saved files.)
+        if {[uplevel 1 {namespace current}] eq "::tcldbg"} {
+            return
+        }
+        lassign $cmd name file
+        if {[string match *source $name]} {
+            set file [lindex $cmd end]
+        } elseif {[string tolower [file extension $file]] ni {.tcl .tk .tm .itcl .itk .test}} {
+            return
+        }
+        set ::tcldbg::filesRead([fileKey $file]) 1
+    }
+}
+
+# Whether the program loaded the file with this key.
+proc ::tcldbg::programRead {key} {
+    if {[info exists ::tcldbg::filesRead($key)]} {
+        return 1
+    }
+    # The same file through a link (VS Code may have the other path): it has
+    # the same text. (Tcl cannot follow a link to a file on Windows.)
+    if {[catch {readBinary $key} text]} {
+        return 0
+    }
+    foreach k [array names ::tcldbg::filesRead] {
+        if {![catch {readBinary $k} other] && $other eq $text} {
+            return 1
+        }
+    }
+    return 0
+}
+
+proc ::tcldbg::readBinary {file} {
+    set f [open $file rb]
+    try {
+        return [read $f]
+    } finally {
+        close $f
+    }
+}
+
 # Handles `hotreload <file>`. Returns the JSON body of the reply.
 proc ::tcldbg::hotReload {file} {
     variable fileOf
@@ -254,6 +291,11 @@ proc ::tcldbg::hotReload {file} {
     variable procAt
     variable hotSeq
     set key [fileKey $file]
+    if {![programRead $key]} {
+        # Another program's file: its procs may have the names of this one's.
+        event output category s console output s "Hot reload : [file tail $file] ignor\u00e9, le programme ne l'a pas charg\u00e9\n"
+        return [jobj reloaded r {[]} unchanged n 0 errors r {[]}]
+    }
     if {[catch {
         set f [open $file r]
         try {

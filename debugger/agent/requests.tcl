@@ -29,7 +29,10 @@ proc ::tcldbg::setBreakpoints {file specs} {
         if {![info exists old($line)] || $old($line) ne $bp($key,$line)} {
             set bpHits($key,$line) 0
         }
-        lappend lines $line
+        # (Several breakpoints on a line: the last one counts.)
+        if {$line ni $lines} {
+            lappend lines $line
+        }
     }
     foreach line [array names old] {
         if {![info exists bp($key,$line)]} {

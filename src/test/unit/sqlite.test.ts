@@ -635,6 +635,15 @@ suite('SQLite: runQuery', function () {
     assert.match(r.sqliteVersion, /^3\.\d+/);
   });
 
+  test('columns of the same name keep their own values', async () => {
+    const r = await ok(run(req(template,
+      "SELECT a.id, b.id, a.note, b.note AS note FROM users a JOIN users b ON b.id = a.id + 1 ORDER BY a.id; SELECT 1 AS x, 2 AS y, 3 AS x")));
+    assert.deepStrictEqual(r.results, [
+      { columns: ['id', 'id', 'note', 'note'], rows: [['1', '2', null, ''], ['2', '3', '', 'minor']] },
+      { columns: ['x', 'y', 'x'], rows: [['1', '2', '3']] },
+    ]);
+  });
+
   test('NULL is null, the empty string is ""', async () => {
     const r = await ok(run(req(template, 'SELECT note FROM users ORDER BY id')));
     assert.deepStrictEqual(r.results[0].rows, [[null], [''], ['minor']]);

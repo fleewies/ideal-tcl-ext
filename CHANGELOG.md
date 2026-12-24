@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Hot reload: a proc or method with a default argument in quotes (`{tag ""}`) is no longer reloaded at every save when it did not change.
+- Hot reload: valid code such as `my method $id {*}$args` or `set a "x"; set b 1` is no longer rejected as a syntax error.
+- SQL queries: columns of the same name (`SELECT a.id, b.id`) show their own values; each showed the value of the last one.
+- Hot reload: saving a Tcl file that the debugged program has not loaded no longer replaces its procs of the same name.
+- Debugger: several breakpoints on one line (inline breakpoints) no longer block later breakpoint changes in the file; one of them is used, the one without a condition first.
+- Test Explorer: when a test file stops before its end (error, `exit`, crash), the tests left are shown as errors with the message, instead of keeping no result.
 - Debugger: breakpoints in TclOO code are hit in constructors and destructors, in methods of a class loaded on first use after a stop (Stop on Entry, stepping), in methods defined through a helper proc, `uplevel` or the evaluated text of a file, in filter and `unknown` methods, and after `renamemethod` or `oo::copy`. A breakpoint in a method of an object (`oo::objdefine`, `self method`) or in a method named `unknown` no longer ends the program with an error.
 - Highlighting: double-quoted strings are colored as strings in Dark Modern and Light Modern themes; variables (`$name`, `${name}`) and command substitutions (`[...]`) inside strings keep their own colors.
 - Highlighting: SQL WHERE-clause operators (`AND`, `OR`, `NOT`, `IN`, `LIKE`, `GLOB`, `BETWEEN`, `ISNULL`, `NOTNULL`, `=`, `<>`, …) are now colored blue in Dark Modern and Light Modern themes; `ISNULL` and `NOTNULL` added as recognized operators.

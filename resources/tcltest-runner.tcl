@@ -9,7 +9,8 @@ set argv [lrange $argv 1 end]
 set argc [llength $argv]
 set argv0 $file
 unset file
+# (Exit code 70: the file stopped on an error; a file may itself end with `exit 1` when tests failed.)
 if {[catch {source -encoding utf-8 $argv0} err opts]} {
     puts stderr [dict get $opts -errorinfo]
-    exit 1
+    exit 70
 }

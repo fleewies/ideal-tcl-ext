@@ -595,8 +595,24 @@ export class TclDebugSession {
     }
   }
 
+  /**
+   * The agent holds one breakpoint per line, VS Code several (inline breakpoints): the one that
+   * counts on each line is the first that always stops, else the first valid one.
+   */
+  private onePerLine(bps: DebugProtocol.SourceBreakpoint[]): Set<DebugProtocol.SourceBreakpoint> {
+    const byLine = new Map<number, DebugProtocol.SourceBreakpoint>();
+    const always = (b: DebugProtocol.SourceBreakpoint): boolean => !b.condition && !b.hitCondition && !b.logMessage;
+    for (const b of bps) {
+      const kept = byLine.get(b.line);
+      if (parseHitCondition(b.hitCondition) && (!kept || (always(b) && !always(kept)))) {
+        byLine.set(b.line, b);
+      }
+    }
+    return new Set(byLine.values());
+  }
+
   private async sendBreakpoints(file: string, bps: DebugProtocol.SourceBreakpoint[]): Promise<void> {
-    const specs = bps.flatMap((b) => {
+    const specs = [...this.onePerLine(bps)].flatMap((b) => {
       const hit = parseHitCondition(b.hitCondition);
       return hit ? [[b.line, b.condition ?? '', hit.op, hit.count, b.logMessage ?? '']] : [];
     });
@@ -649,10 +665,18 @@ export class TclDebugSession {
     if (this.agent?.running && !this.coverageRun) {
       await this.sendBreakpoints(file, bps);
     }
+    const used = this.onePerLine(bps);
+    const usedLines = new Set([...used].map((b) => b.line));
     this.respond(req, {
-      breakpoints: bps.map((b): DebugProtocol.Breakpoint => parseHitCondition(b.hitCondition)
-        ? { id: this.bpId(file, b.line), verified: true, line: b.line, source: args.source }
-        : { id: this.bpId(file, b.line), verified: false, line: b.line, source: args.source, message: HIT_CONDITION_HELP }),
+      breakpoints: bps.map((b): DebugProtocol.Breakpoint => {
+        if (used.has(b)) {
+          return { id: this.bpId(file, b.line), verified: true, line: b.line, source: args.source };
+        }
+        const message = parseHitCondition(b.hitCondition) ? SAME_LINE_HELP : HIT_CONDITION_HELP;
+        // (An id names one breakpoint: the one in use on the line has it.)
+        const id = usedLines.has(b.line) ? {} : { id: this.bpId(file, b.line) };
+        return { ...id, verified: false, line: b.line, source: args.source, message };
+      }),
     } satisfies DebugProtocol.SetBreakpointsResponse['body']);
   }
 
@@ -983,6 +1007,7 @@ export class TclDebugSession {
   }
 }
 
+const SAME_LINE_HELP = 'Another breakpoint of this line is used: the debugger stops on lines, one breakpoint each.';
 const HIT_CONDITION_HELP = 'Invalid hit count: use a number (stop on that hit), or >= N, > N, <= N, < N, == N, % N (every Nth hit).';
 
 /**

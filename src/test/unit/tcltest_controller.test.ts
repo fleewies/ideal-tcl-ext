@@ -478,15 +478,44 @@ suite('tcltest controller (fake vscode, real tclsh)', function () {
       assert.deepStrictEqual(started, ['probe-1.1', 'probe-1.2', 'math-1.1', 'math-1.2']);
     });
 
-    test('2.17 tests that tcltest never reports (the process exits early) keep no status and no error', async () => {
+    test('2.17 a process that exits in the middle of a test: the tests left are errors with the exit code', async () => {
       const env = await setup();
       await load(env, 'crash.test');
       const run = await env.ctrl.run([env.ctrl.file('crash.test')]);
-      assert.deepStrictEqual(statuses(run), { 'crash-1.1': 'passed' });
+      assert.deepStrictEqual(statuses(run), { 'crash-1.1': 'passed', 'crash-1.2': 'errored', 'crash-1.3': 'errored' });
+      assert.match(run.entry('crash-1.3', 'errored')!.message!.message, /stopped before its end \(exit code 3\)/);
       assert.ok(run.entry('crash-1.2', 'started'));
       assert.ok(!run.entry('crash-1.3', 'started'));
-      assert.ok(!run.entries.some((e) => e.status === 'errored'));
       assert.ok(run.ended);
+    });
+
+    const runFile = async (lines: string[]): Promise<RecordedRun> => {
+      const env = await setup();
+      fs.writeFileSync(path.join(env.ws, 'stop.test'),
+        ['package require tcltest', 'namespace import ::tcltest::*', ...lines, ''].join('\n'));
+      env.state.watchers[0].created.fire(Uri.file(path.join(env.ws, 'stop.test')));
+      await load(env, 'stop.test');
+      return env.ctrl.run([env.ctrl.file('stop.test')]);
+    };
+
+    test('2.17b an error between tests: the tests left are errors with the message, also after a failure', async () => {
+      const run = await runFile([
+        'test s-1 {ok} -body {return 1} -result 1', 'test s-2 {ko} -body {return 1} -result 2',
+        'nosuchcommand', 'test s-3 {never reached} -body {return 1} -result 1', 'cleanupTests']);
+      assert.deepStrictEqual(statuses(run), { 's-1': 'passed', 's-2': 'failed', 's-3': 'errored' });
+      assert.match(run.entry('s-3', 'errored')!.message!.message, /invalid command name "nosuchcommand"/);
+    });
+
+    test('2.17c an error after the last test is shown on the file', async () => {
+      const run = await runFile(['test s-1 {ok} -body {return 1} -result 1', 'nosuchcommand']);
+      assert.deepStrictEqual(statuses(run), { 's-1': 'passed', 'stop.test': 'errored' });
+    });
+
+    test('2.17d a file that ends with `exit 1` because a test failed did not stop early', async () => {
+      const run = await runFile([
+        'test s-1 {ko} -body {return 1} -result 2', 'if {0} {', '    test s-2 {never runs} -body {return 1} -result 1', '}',
+        'set n $::tcltest::numTests(Failed)', 'cleanupTests', 'exit [expr {$n > 0}]']);
+      assert.deepStrictEqual(statuses(run), { 's-1': 'failed' });
     });
 
     test('2.18 a test that the file never runs (inside `if {0}`) is not an error: it stays without status', async () => {
@@ -522,6 +551,8 @@ suite('tcltest controller (fake vscode, real tclsh)', function () {
       await until(() => fs.existsSync(pidfile) && fs.readFileSync(pidfile, 'utf8').trim() !== '', 15000, 'slow test start');
       const pid = Number(fs.readFileSync(pidfile, 'utf8').trim());
       assert.ok(alive(pid));
+      // The pid file may be seen before the output of the first test, which comes through a pipe.
+      await until(() => statuses(env.ctrl.runs[0])['slow-1.1'] === 'passed', 15000, 'the result of slow-1.1');
       src.cancel();
       const run = await running;
       assert.ok(Date.now() - started < 30000, 'the run ends without waiting for the sleep');
@@ -640,6 +671,20 @@ suite('tcltest controller (fake vscode, real tclsh)', function () {
       assert.deepStrictEqual(statuses(run), { 'probe-1.1': 'passed', 'probe-1.2': 'failed' });
       assert.strictEqual(run.entry('probe-1.2', 'failed')!.message!.expectedOutput, '2');
       assert.ok(run.ended);
+    });
+
+    test('3.2b a debugged file that stops on an error: the tests left are errors', async () => {
+      const env = await setup();
+      await load(env, 'probe.test');
+      env.state.debugScript = async (_s, send, end) => {
+        output(send, '++++ probe-1.1 PASSED\r\n');
+        output(send, 'invalid command name "nosuch"\n', 'stderr');
+        send({ type: 'event', event: 'exited', body: { exitCode: 1 } });
+        end();
+      };
+      const run = await env.ctrl.run([env.ctrl.file('probe.test')], { debug: true });
+      assert.deepStrictEqual(statuses(run), { 'probe-1.1': 'passed', 'probe-1.2': 'errored' });
+      assert.match(run.entry('probe-1.2', 'errored')!.message!.message, /exit code 1\).*\ninvalid command name "nosuch"/);
     });
 
     test('3.3 sessions are sequential: the second starts after the first terminated', async () => {

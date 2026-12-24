@@ -350,6 +350,9 @@ proc ::tcldbg::start {argv} {
     sqlWatch {}
     trace add execution exit enter ::tcldbg::onExit
     calibrate
+    foreach c {::source ::open} {
+        trace add execution $c enter ::tcldbg::onRead
+    }
     if {$::tcldbg::covFile ne ""} {
         # Coverage run (see agent/coverage.tcl): no breakpoints, no stops.
         covStart
