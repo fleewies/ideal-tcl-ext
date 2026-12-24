@@ -492,6 +492,19 @@ suite('Tcl package analysis: static fallback', function () {
     });
   });
 
+  test('with tcl.packages.introspect=installed: a package of the workspace is read, not run, unless autoPath names it', async () => {
+    const libs = ['tpkg_procs', 'demo'];
+    const w = workspace(['tpkg_procs', 'demo', 'msgcat'].map((n) => `package require ${n}`).join('\n') + '\n', libs);
+    await withSession(w, { packagesIntrospect: 'installed' }, async (s) => {
+      const r = await s.packages();
+      assert.deepStrictEqual(['tpkg_procs', 'demo', 'msgcat'].map((n) => r.get(n)!.source), ['static', 'static', 'introspect']);
+      assert.deepStrictEqual(names(cmdOf(r.get('demo'), 'demo').subcommands), ['add', 'sub']);
+    });
+    await withSession(w, { packagesIntrospect: 'installed', packagesAutoPath: ['lib'] }, async (s) => {
+      assert.strictEqual((await s.packages()).get('demo')!.source, 'introspect');
+    });
+  });
+
   test('falls back to the sources after a failed introspection and keeps the introspection error', async () => {
     const w = workspace('package require tpkg_partial\n', ['tpkg_partial']);
     await withSession(w, {}, async (s) => {

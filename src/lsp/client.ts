@@ -113,7 +113,7 @@ export interface ServerSettings {
   argumentCount: boolean;
   ignoredCommands: string[];
   maxFiles: number;
-  packagesIntrospect: boolean;
+  packagesIntrospect: boolean | 'installed';
   packagesAutoPath: string[];
   /** Folder of the package signature cache (the extension's global storage). */
   packagesCacheDir: string;
@@ -139,7 +139,7 @@ export function readSettings(): ServerSettings {
     argumentCount: cfg.get<boolean>('diagnostics.argumentCount', true),
     ignoredCommands: cfg.get<string[]>('ignoredCommands', []),
     maxFiles: cfg.get<number>('maxFiles', 5000),
-    packagesIntrospect: pk.get<boolean>('introspect', true),
+    packagesIntrospect: pk.get<boolean | 'installed'>('introspect', 'installed'),
     packagesAutoPath: pk.get<string[]>('autoPath', []),
     packagesCacheDir,
     tclshPath: getInterpreter('tclsh') ?? '',

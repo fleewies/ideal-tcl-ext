@@ -200,7 +200,12 @@ proc ::tcllsp::Packages::Analyze1 {name req exact} {
     variable Cur
     set entry [Resolve $name $req $exact]
     set ver [expr {[llength $entry] ? [lindex $entry 0] : ""}]
-    if {[Setting packagesIntrospect 1]} {
+    set mode [Setting packagesIntrospect 1]
+    if {$mode eq "installed" && [llength $entry] && [InWorkspace [lindex $entry 1]]} {
+        FinishStatic $name $entry "package of the workspace: its code is not run (tcl.packages.introspect)"
+        return
+    }
+    if {$mode eq "installed" || $mode} {
         if {$ver ne "" && [CacheLoad $name $ver]} {
             return
         }
@@ -256,7 +261,23 @@ proc ::tcllsp::Packages::CacheStore {name ver json} {
 
 # ------------------------------------------------------------ child process
 
-proc ::tcllsp::Packages::ExtraPaths {} {
+# 1 when a package folder is the project's own: in a workspace folder, and
+# not in one of tcl.packages.autoPath.
+proc ::tcllsp::Packages::InWorkspace {dir} {
+    set key [::tcllsp::PathKey $dir]/
+    foreach {paths in} [list [ExtraPaths 0] 0 $::tcllsp::folders 1] {
+        foreach p $paths {
+            set p [string trimright [::tcllsp::PathKey $p] /]/
+            if {[string equal -length [string length $p] $p $key]} {
+                return $in
+            }
+        }
+    }
+    return 0
+}
+
+# The folders of tcl.packages.autoPath, then those of the workspace.
+proc ::tcllsp::Packages::ExtraPaths {{workspace 1}} {
     set folders $::tcllsp::folders
     set out {}
     foreach p [Setting packagesAutoPath {}] {
@@ -268,8 +289,10 @@ proc ::tcllsp::Packages::ExtraPaths {} {
         }
         lappend out [file normalize $p]
     }
-    foreach f $folders {
-        lappend out $f [file join $f lib]
+    if {$workspace} {
+        foreach f $folders {
+            lappend out $f [file join $f lib]
+        }
     }
     set res {}
     foreach p $out {
@@ -313,7 +336,7 @@ proc ::tcllsp::Packages::Spawn {} {
     file delete $out
     set null [expr {$::tcllsp::windows ? "NUL" : "/dev/null"}]
     set cmd [list $exe $script [dict get $Cur name] [dict get $Cur req] [dict get $Cur exact] \
-                 [ExtraPaths] [dict get $Cur probe] $out]
+                 [ExtraPaths [expr {[Setting packagesIntrospect 1] ne "installed"}]] [dict get $Cur probe] $out]
     if {[catch {open [list | {*}$cmd < $null 2>@1] r} ch]} {
         Complete "cannot start $exe: $ch"
         return

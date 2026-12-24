@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Debugger: a breakpoint in a TclOO constructor no longer slows the whole program (a loop took 500 times longer); a big class evaluated from its text loads up to 15 times faster when a breakpoint is outside procs.
+- Linter: braces in the comments of a braced block are counted, as Tcl does. An unbalanced one is reported (the script does not start), and a list that ends with `#00ff00 }` is no longer reported as unclosed. A stray `}` after a block closed too early is reported too.
+- SQL queries: in *Apply changes* and *Run and roll back* modes, the statements after a SELECT with more rows than `tcl.sqlite.maxRows` are run; they were skipped, and the ones before were committed.
+- Hot reload: when a definition fails, the others of the file are all reloaded and the message names the one that failed; a class added to the file gives one clear message.
+- Packages: the packages found in the workspace are read without running their code; installed packages are still loaded. `tcl.packages.introspect` is now `"installed"` (default), `true` (load all, as before) or `false`.
 - Quick fixes, source actions on `package require` and signature help now appear in VS Code: the language server had them, but the extension did not register them. The code of a problem (`TCL002`) is shown in the Problems panel.
 - Debugger: big files of TclOO classes load fast again (3,000 lines with a line ending with a backslash: about 0.03 s instead of 0.5 s); the time no longer grows with the square of the file size.
 - Highlighting: parameters in `proc`, `method`, `self method`, `constructor` and `itcl::body` definitions have the color of variables, including `{name default}` pairs, a bare `args` and lists on several lines; `constructor` and `method` are also recognized after `oo::define X` and `oo::objdefine $obj`.
