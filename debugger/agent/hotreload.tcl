@@ -14,7 +14,7 @@
 # one (fileOf, see realFile). Procs that only moved (lines added above) are
 # defined again too, for the same reason. A running call goes on with the
 # old code; the next calls use the new one. Not reloaded: code outside
-# procs and methods, precompiled files, itcl.
+# procs and methods, precompiled files, itcl, files the program did not load.
 
 namespace eval ::tcldbg {
     # fileOf(<temporary file>): the real file; hotOn: 1 once there is one.
@@ -24,6 +24,9 @@ namespace eval ::tcldbg {
     # 1 while a definition is only compiled to check it (see onProc).
     variable hotSkip 0
     variable hotSeq 0
+    # filesRead(<fileKey>): the Tcl files the program sourced or opened.
+    variable filesRead
+    array set filesRead {}
 }
 
 proc ::tcldbg::realFile {f} {
@@ -247,6 +250,37 @@ proc ::tcldbg::knownLine {key d} {
     return {}
 }
 
+# `enter` trace on ::source and ::open: remembers the Tcl files the program
+# reads (`open`: a file read and then evaluated).
+proc ::tcldbg::onRead {cmd op} {
+    catch {
+        lassign $cmd name file
+        if {[string match *source $name]} {
+            set file [lindex $cmd end]
+        } elseif {[string tolower [file extension $file]] ni {.tcl .tk .tm .itcl .itk .test}} {
+            return
+        }
+        set ::tcldbg::filesRead([fileKey $file]) 1
+    }
+}
+
+# Whether the program loaded the file with this key.
+proc ::tcldbg::programRead {key} {
+    if {[info exists ::tcldbg::filesRead($key)]} {
+        return 1
+    }
+    # (The same file through a link: VS Code may have the other path.)
+    if {![catch {file stat $key st}] && $st(ino) != 0} {
+        foreach k [array names ::tcldbg::filesRead] {
+            if {![catch {file stat $k st2}] && $st2(ino) == $st(ino) && $st2(dev) == $st(dev)
+                    && $st2(size) == $st(size) && $st2(mtime) == $st(mtime)} {
+                return 1
+            }
+        }
+    }
+    return 0
+}
+
 # Handles `hotreload <file>`. Returns the JSON body of the reply.
 proc ::tcldbg::hotReload {file} {
     variable fileOf
@@ -254,6 +288,11 @@ proc ::tcldbg::hotReload {file} {
     variable procAt
     variable hotSeq
     set key [fileKey $file]
+    if {![programRead $key]} {
+        # Another program's file: its procs may have the names of this one's.
+        event output category s console output s "Hot reload : [file tail $file] ignor\u00e9, le programme ne l'a pas charg\u00e9\n"
+        return [jobj reloaded r {[]} unchanged n 0 errors r {[]}]
+    }
     if {[catch {
         set f [open $file r]
         try {
