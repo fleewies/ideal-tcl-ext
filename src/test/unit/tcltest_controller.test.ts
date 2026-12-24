@@ -551,6 +551,8 @@ suite('tcltest controller (fake vscode, real tclsh)', function () {
       await until(() => fs.existsSync(pidfile) && fs.readFileSync(pidfile, 'utf8').trim() !== '', 15000, 'slow test start');
       const pid = Number(fs.readFileSync(pidfile, 'utf8').trim());
       assert.ok(alive(pid));
+      // The pid file may be seen before the output of the first test, which comes through a pipe.
+      await until(() => statuses(env.ctrl.runs[0])['slow-1.1'] === 'passed', 15000, 'the result of slow-1.1');
       src.cancel();
       const run = await running;
       assert.ok(Date.now() - started < 30000, 'the run ends without waiting for the sleep');
