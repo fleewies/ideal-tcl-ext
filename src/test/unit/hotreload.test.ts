@@ -104,8 +104,12 @@ suite('Hot reload (real tclsh)', function () {
     const other = path.join(dir, 'other.tcl');
     fs.writeFileSync(other, 'proc greet {name} { return OTHER }\nproc fresh {} {}\n');
     await running();
-    const r = (await client.request('tclHotReload', { path: other })).body as HotResult;
-    assert.deepStrictEqual(r, { reloaded: [], unchanged: 0, errors: [] });
+    // Twice, and with a breakpoint in it: the agent reads the file then, not the program.
+    await client.request('setBreakpoints', { source: { path: other }, breakpoints: [{ line: 1 }] });
+    for (let i = 0; i < 2; i++) {
+      const r = (await client.request('tclHotReload', { path: other })).body as HotResult;
+      assert.deepStrictEqual(r, { reloaded: [], unchanged: 0, errors: [] });
+    }
     assert.match(client.output('console'), /other\.tcl ignor/);
     const n = client.output('stdout').length;
     await client.waitOutput(() => client.output('stdout').length > n + 40);

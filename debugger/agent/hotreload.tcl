@@ -254,6 +254,10 @@ proc ::tcldbg::knownLine {key d} {
 # reads (`open`: a file read and then evaluated).
 proc ::tcldbg::onRead {cmd op} {
     catch {
+        # (Not the agent's own reads: files with breakpoints, saved files.)
+        if {[uplevel 1 {namespace current}] eq "::tcldbg"} {
+            return
+        }
         lassign $cmd name file
         if {[string match *source $name]} {
             set file [lindex $cmd end]
@@ -269,16 +273,26 @@ proc ::tcldbg::programRead {key} {
     if {[info exists ::tcldbg::filesRead($key)]} {
         return 1
     }
-    # (The same file through a link: VS Code may have the other path.)
-    if {![catch {file stat $key st}] && $st(ino) != 0} {
-        foreach k [array names ::tcldbg::filesRead] {
-            if {![catch {file stat $k st2}] && $st2(ino) == $st(ino) && $st2(dev) == $st(dev)
-                    && $st2(size) == $st(size) && $st2(mtime) == $st(mtime)} {
-                return 1
-            }
+    # The same file through a link (VS Code may have the other path): it has
+    # the same text. (Tcl cannot follow a link to a file on Windows.)
+    if {[catch {readBinary $key} text]} {
+        return 0
+    }
+    foreach k [array names ::tcldbg::filesRead] {
+        if {![catch {readBinary $k} other] && $other eq $text} {
+            return 1
         }
     }
     return 0
+}
+
+proc ::tcldbg::readBinary {file} {
+    set f [open $file rb]
+    try {
+        return [read $f]
+    } finally {
+        close $f
+    }
 }
 
 # Handles `hotreload <file>`. Returns the JSON body of the reply.
