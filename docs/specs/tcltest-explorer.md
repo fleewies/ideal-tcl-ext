@@ -39,7 +39,7 @@ registered from `src/extension.ts`.
   `tcltest-runner.tcl` sets stdout / stderr to UTF-8 (tclsh uses the system code page on Windows, which garbles
   accented test names), then `source -encoding utf-8` the file with `argv0` = the file and `argv` = the remaining
   arguments, so the test file sees the same command line as with `tclsh <file> ...`. Test files are read as UTF-8.
-  An uncaught error is written to stderr (errorInfo) with exit code 1. The Debug profile does not use the wrapper.
+  An uncaught error is written to stderr (errorInfo) with exit code 70. The Debug profile does not use the wrapper.
 
   `-verbose` is passed as the single argument `pass skip start error`; `-match` is a Tcl list of the names, each
   escaped for `string match` (`\`, `*`, `?`, `[`, `]` get a backslash) and list-quoted when needed. `-match` is left
@@ -59,7 +59,11 @@ registered from `src/extension.ts`.
   Names may contain spaces: the failure header is recognised from the name of the last `start` line.
 - Reporting: `run.passed`, `run.failed`, `run.skipped`. A failure carries a `TestMessage` located at the line of the
   test with `expectedOutput` / `actualOutput` (shows a diff) and a message `Result should have been …`; an error
-  carries the raw block as message. Tests that are never reported (e.g. tclsh crashed) keep no status unless the process could not be started (section 4). Raw output is also appended to the run (`run.appendOutput`, `\r\n` line ends).
+  carries the raw block as message. Tests that are never reported keep no status, unless the process could
+  not be started (section 4) or the file stopped before its end: `run.errored` with the exit code and the end of stderr
+  (on the file item when every test has its result). The file stopped when the process ended with a signal, with code
+  70 (see above), or with another code but 0 while a test was running or while no test failed (a file may end with
+  `exit 1` because tests failed). Same rule in the Debug profile, except when the user stops the session. Raw output is also appended to the run (`run.appendOutput`, `\r\n` line ends).
 - Tests inside a file whose `-match` selects nothing are not an error: they simply stay without status.
 
 ## 3. Debug
