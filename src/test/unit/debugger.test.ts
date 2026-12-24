@@ -267,6 +267,27 @@ suite('Tcl debugger (real tclsh)', function () {
     assert.strictEqual(exited.body.exitCode, 0);
   });
 
+  test('several breakpoints on one line: the one that always stops is used, later changes still work', async () => {
+    const file = fixture('basic.tcl');
+    const set = async (breakpoints: DebugProtocol.SourceBreakpoint[]): Promise<boolean[]> => {
+      const r = await client.request<DebugProtocol.SetBreakpointsResponse>('setBreakpoints', { source: { path: file }, breakpoints });
+      return r.body.breakpoints.map((b) => b.verified);
+    };
+    await client.request('initialize', { adapterID: 'tcl' });
+    await client.request('launch', { program: file, interpreterPath: tclsh });
+    assert.deepStrictEqual(await set([{ line: 5, column: 5, condition: '$x == 3' }, { line: 5, column: 12 }]), [false, true]);
+    assert.deepStrictEqual(await set([{ line: 5, condition: '$x == 2' }, { line: 5, column: 12, condition: '$x == 3' }]), [true, false]);
+    let stopped = client.event('stopped');
+    await client.request('configurationDone');
+    await stopped;
+    assert.strictEqual(await client.eval('x'), '2');
+    assert.deepStrictEqual(await set([{ line: 12 }]), [true]);
+    stopped = client.event('stopped');
+    await client.request('continue', { threadId: 1 });
+    await stopped;
+    assert.strictEqual((await client.top())[0].line, 12);
+  });
+
   test('conditional breakpoint', async () => {
     const file = fixture('basic.tcl');
     const stopped = client.event('stopped');

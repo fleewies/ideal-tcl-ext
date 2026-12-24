@@ -111,7 +111,9 @@ breakpoints are picked up within milliseconds thanks to an `interp limit` callba
 - Code built at run time (`eval $script`, `uplevel` of a string) cannot be stepped.
 - A blocking command (`gets stdin`, `after 5000`, `exec`) cannot be paused until it returns.
 - A `catch` in generated code is not seen, so *Uncaught Errors* may stop on an error that is caught.
-- Hot reload skips top-level code, `namespace eval` bodies, precompiled files and Itcl.
+- Hot reload skips top-level code, `namespace eval` bodies, precompiled files, Itcl, and files the program has not
+  loaded.
+- Two breakpoints on the same line count as one: the one without a condition, else the first.
 
 ## Language server
 
