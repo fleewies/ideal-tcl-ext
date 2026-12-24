@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Highlighting: parameters in `proc`, `method`, `self method`, `constructor` and `itcl::body` definitions have the color of variables, including `{name default}` pairs, a bare `args` and lists on several lines; `constructor` and `method` are also recognized after `oo::define X` and `oo::objdefine $obj`.
 - Hot reload: a proc or method with a default argument in quotes (`{tag ""}`) is no longer reloaded at every save when it did not change.
 - Hot reload: valid code such as `my method $id {*}$args` or `set a "x"; set b 1` is no longer rejected as a syntax error.
 - SQL queries: columns of the same name (`SELECT a.id, b.id`) show their own values; each showed the value of the last one.

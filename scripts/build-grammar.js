@@ -43,6 +43,8 @@ const CMD_STOP = r`(?=[;\]}])|(?<![\\\n])$`;
 
 // Scopes picked so that the GitHub theme colors them like the bitwisecook Tcl extension
 const VAR = 'variable.tcl';
+// Not `variable.parameter.function`: the GitHub themes draw that one in the default text color.
+const PARAM = 'variable.parameter.tcl';
 const SUB = 'entity.name.function.subcommand.tcl';
 const KEY = 'variable.key.tcl';
 const BUILTIN = 'keyword.control.builtin.tcl';
@@ -290,6 +292,30 @@ function command(begin, ...captures) {
     end: CMD_STOP,
     patterns: [...extra.map((include) => ({ include })), { include: '#arguments' }],
   };
+}
+
+// From the start of a definition to the end of its braced parameter list.
+function parameterList(head, ...names) {
+  const beginCaptures = {};
+  names.forEach((name, i) => { beginCaptures[i + 1] = { name }; });
+  beginCaptures[names.length + 1] = { name: 'punctuation.section.block.begin.tcl' };
+  return {
+    begin: r`${LEAD}${CMD_START}${head}[ \t]+(\{)`,
+    beginCaptures,
+    end: r`\}`,
+    endCaptures: { 0: { name: 'punctuation.section.block.end.tcl' } },
+    patterns: [{ include: '#parameters' }],
+  };
+}
+
+// A named definition: with a braced parameter list, or a single bare parameter (`proc f args {...}`).
+function definition(head, ...names) {
+  const captures = {};
+  [...names, PARAM].forEach((name, i) => { captures[i + 1] = { name }; });
+  return [
+    parameterList(head, ...names),
+    { match: r`${LEAD}${CMD_START}${head}(?:[ \t]+(${BARE}))?`, captures },
+  ];
 }
 
 // ---------------------------------------------------------------------------
@@ -548,20 +574,37 @@ const grammar = {
       ],
     },
 
+    // proc name {a {b default} args} body
     'proc-definition': {
-      match: r`${LEAD}${CMD_START}(proc)[ \t]+([^\s{}\[\];]+)`,
-      captures: {
-        1: { name: 'storage.type.function.tcl' },
-        2: { name: 'entity.name.function.tcl' },
-      },
+      patterns: definition(r`(proc)[ \t]+([^\s{}\[\];]+)`,
+        'storage.type.function.tcl', 'entity.name.function.tcl'),
     },
 
+    // method name {args} body, self method name {args} body, constructor {args} body
     'method-definition': {
-      match: r`${LEAD}${CMD_START}(method|itcl::body)[ \t]+([^\s{}\[\];]+)`,
-      captures: {
-        1: { name: 'storage.type.function.method.tcl' },
-        2: { name: 'entity.name.function.method.tcl' },
-      },
+      patterns: [
+        ...definition(r`(self)[ \t]+(method)[ \t]+([^\s{}\[\];]+)`,
+          'keyword.other.oo.tcl', 'storage.type.function.method.tcl', 'entity.name.function.method.tcl'),
+        ...definition(r`(method|itcl::body)[ \t]+([^\s{}\[\];]+)`,
+          'storage.type.function.method.tcl', 'entity.name.function.method.tcl'),
+        parameterList(r`(constructor)`, 'keyword.other.oo.tcl'),
+      ],
+    },
+
+    // Inside the braces of a parameter list: a name, or a {name default} pair.
+    parameters: {
+      patterns: [
+        { include: '#line-continuation' },
+        {
+          begin: r`(\{)[ \t]*([^\s{}"\\]+)?`,
+          beginCaptures: { 1: { name: 'punctuation.section.block.begin.tcl' }, 2: { name: PARAM } },
+          end: r`\}`,
+          endCaptures: { 0: { name: 'punctuation.section.block.end.tcl' } },
+          // The default value is literal text: no variable or command is substituted in it.
+          patterns: [{ include: '#string-in-braces' }, { include: '#braces' }, { include: '#escape' }],
+        },
+        { name: PARAM, match: r`[^\s{}"\\]+` },
+      ],
     },
 
     'class-definition': {
@@ -580,6 +623,11 @@ const grammar = {
             1: { name: 'storage.type.class.tcl' },
             2: { name: 'entity.name.type.class.tcl' },
           },
+        },
+        // The definition word after the object is highlighted by its own rule.
+        {
+          match: r`${LEAD}${CMD_START}(oo::objdefine)[ \t]+(${ARG})(?=[ \t]+(?:self[ \t]+)?method[ \t])`,
+          captures: { 1: { name: 'keyword.other.oo.tcl' }, 2: ARG_CAPTURE },
         },
       ],
     },
