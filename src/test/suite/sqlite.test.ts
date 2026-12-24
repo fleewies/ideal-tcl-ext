@@ -99,7 +99,7 @@ suite('SQLite queries', function () {
   suiteTeardown(() => {
     if (tmp) {
       try {
-        fs.rmSync(tmp, { recursive: true, force: true });
+        fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 20, retryDelay: 100 });
       } catch {
         // A file may still be locked on Windows.
       }

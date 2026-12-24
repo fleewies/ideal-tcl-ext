@@ -51,7 +51,7 @@ suite('Extension contributions', () => {
       await ls.update(key, undefined, vscode.ConfigurationTarget.Workspace);
     }
     if (!hadSettingsDir) {
-      fs.rmSync(settingsDir, { recursive: true, force: true });
+      fs.rmSync(settingsDir, { recursive: true, force: true, maxRetries: 20, retryDelay: 100 });
     }
   });
 
