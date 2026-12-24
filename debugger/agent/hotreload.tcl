@@ -284,6 +284,71 @@ proc ::tcldbg::readBinary {file} {
     }
 }
 
+# 1 when the program has this very definition.
+proc ::tcldbg::isLive {d} {
+    set live [liveDef $d]
+    return [expr {[llength $live]
+        && [normArgs {*}[lindex $live 0]] eq [normArgs {*}[dict get $d args]]
+        && [lindex $live 1] eq [dict get $d body]}]
+}
+
+# Sources a temporary file with the definitions of `todo` (list of {def
+# same}), each on its own line. Returns {code message line}: the error of the
+# first one that fails, and its line.
+proc ::tcldbg::sourceDefs {todo file} {
+    variable fileOf
+    variable hotOn
+    foreach item $todo {
+        set d [lindex $item 0]
+        set txt [dict get $d text]
+        switch -- [dict get $d kind] {
+            proc {
+                regsub {^(\s*(?:::)?proc\s+)(\S+)} $txt "\\1[string map {\\ \\\\ & \\&} [dict get $d name]]" txt
+            }
+            default {
+                regsub {^\s*oo::define\s+\S+\s+} $txt {} txt
+                set txt "oo::define [dict get $d class] $txt"
+            }
+        }
+        set at [dict get $d line]
+        if {[info exists lines($at)]} {
+            append lines($at) "; " $txt
+        } else {
+            set lines($at) $txt
+        }
+    }
+    set max [lindex [lsort -integer [array names lines]] end]
+    set out {}
+    for {set i 1} {$i <= $max} {incr i} {
+        if {[info exists lines($i)]} {
+            lappend out $lines($i)
+            # (A definition on several lines takes the next ones.)
+            incr i [regexp -all \n $lines($i)]
+        } else {
+            lappend out ""
+        }
+    }
+    set ch [file tempfile tmp tcldbg_hot.tcl]
+    set tmp [file normalize $tmp]
+    set fileOf($tmp) $file
+    set hotOn 1
+    resetLibrary
+    try {
+        puts $ch [join $out \n]
+        close $ch
+        set rc [catch {uplevel #0 [list source $tmp]} serr opts]
+    } finally {
+        catch {close $ch}
+        catch {file delete $tmp}
+    }
+    set line 0
+    if {$rc} {
+        set line [dict get $opts -errorline]
+        regexp {\(file "[^\n]*" line (\d+)\)} [dict get $opts -errorinfo] - line
+    }
+    return [list $rc $serr $line]
+}
+
 # Handles `hotreload <file>`. Returns the JSON body of the reply.
 proc ::tcldbg::hotReload {file} {
     variable fileOf
@@ -313,12 +378,22 @@ proc ::tcldbg::hotReload {file} {
     set todo {}
     set errors {}
     set unchanged 0
+    set noClass {}
     foreach d $defs {
-        set live [liveDef $d]
+        if {[dict get $d kind] ne "proc"} {
+            set cls [dict get $d class]
+            if {![info object isa object $cls] || ![info object isa class $cls]} {
+                # A class added to the file: one message, not one per method.
+                if {$cls ni $noClass} {
+                    lappend noClass $cls
+                    lappend errors [list [dict replace $d name $cls] \
+                        "cette classe n'existe pas dans le programme, relancez-le pour la charger"]
+                }
+                continue
+            }
+        }
         set known [knownLine $key $d]
-        set same [expr {[llength $live]
-            && [normArgs {*}[lindex $live 0]] eq [normArgs {*}[dict get $d args]]
-            && [lindex $live 1] eq [dict get $d body]}]
+        set same [isLive $d]
         if {$same && $known eq [dict get $d line]} {
             incr unchanged
             continue
@@ -339,62 +414,42 @@ proc ::tcldbg::hotReload {file} {
         lappend todo [list $d $same]
     }
     set reloaded {}
-    if {[llength $todo]} {
-        # One temporary file with each definition on its own line.
-        array set lines {}
-        foreach item $todo {
-            set d [lindex $item 0]
-            set txt [dict get $d text]
-            switch -- [dict get $d kind] {
-                proc {
-                    regsub {^(\s*(?:::)?proc\s+)(\S+)} $txt "\\1[string map {\\ \\\\ & \\&} [dict get $d name]]" txt
-                }
-                default {
-                    regsub {^\s*oo::define\s+\S+\s+} $txt {} txt
-                    set txt "oo::define [dict get $d class] $txt"
-                }
-            }
-            set at [dict get $d line]
-            if {[info exists lines($at)]} {
-                append lines($at) "; " $txt
-            } else {
-                set lines($at) $txt
-            }
-        }
-        set max [lindex [lsort -integer [array names lines]] end]
-        set out {}
-        for {set i 1} {$i <= $max} {incr i} {
-            if {[info exists lines($i)]} {
-                lappend out $lines($i)
-                # (A definition on several lines takes the next ones.)
-                incr i [regexp -all \n $lines($i)]
-            } else {
-                lappend out ""
-            }
-        }
-        set ch [file tempfile tmp tcldbg_hot.tcl]
-        set tmp [file normalize $tmp]
-        set fileOf($tmp) $file
-        set hotOn 1
-        resetLibrary
-        try {
-            puts $ch [join $out \n]
-            close $ch
-            set rc [catch {uplevel #0 [list source $tmp]} serr]
-        } finally {
-            catch {close $ch}
-            catch {file delete $tmp}
-        }
+    # (Tcl stops at a definition that fails: the ones after it are sourced
+    # again without it.)
+    while {[llength $todo]} {
+        lassign [sourceDefs $todo $file] rc serr line
+        set next {}
         if {$rc} {
-            lappend errors [list [lindex [lindex $todo 0] 0] $serr]
-        } else {
+            # The definition that failed: the first one of the command at
+            # that line that is not in the program.
+            set at 0
+            set bad 0
+            set i 0
             foreach item $todo {
-                set d [lindex $item 0]
-                if {![lindex $item 1]} {
-                    lappend reloaded $d
+                set l [dict get [lindex $item 0] line]
+                if {$l <= $line && $l > $at} {
+                    set at $l
+                    set bad $i
+                }
+                incr i
+            }
+            for {set i $bad} {$i < [llength $todo]
+                    && [dict get [lindex $todo $i 0] line] == $at} {incr i} {
+                if {![isLive [lindex $todo $i 0]]} {
+                    set bad $i
+                    break
                 }
             }
+            lappend errors [list [lindex $todo $bad 0] $serr]
+            set next [lrange $todo $bad+1 end]
+            set todo [lrange $todo 0 $bad-1]
         }
+        foreach item $todo {
+            if {![lindex $item 1]} {
+                lappend reloaded [lindex $item 0]
+            }
+        }
+        set todo $next
     }
     # Everything read from the old text is out of date.
     variable staticProcs
@@ -416,7 +471,10 @@ proc ::tcldbg::hotReload {file} {
     }
     foreach e $errors {
         lassign $e d m
-        set msg "Hot reload : erreur dans [dict get $d name] (ligne [dict get $d line]) : $m, ancienne version conserv\u00e9e"
+        set msg "Hot reload : erreur dans [dict get $d name] (ligne [dict get $d line]) : $m"
+        if {[llength [liveDef $d]]} {
+            append msg ", ancienne version conserv\u00e9e"
+        }
         event output category s console output s "$msg\n"
     }
     if {![llength $reloaded] && ![llength $errors]} {
