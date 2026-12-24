@@ -1905,7 +1905,9 @@ suite('Tcl debugger: breakpoints in TclOO classes (real tclsh)', function () {
       const ms = Number(/loaded in (\d+) ms/.exec(client.output('stdout'))?.[1]);
       assert.ok(ms < 2000, `loaded in ${ms} ms`);
     } finally {
-      fs.rmSync(dir, { recursive: true, force: true });
+      // Windows refuses to delete the working folder of a running program
+      await client.request('disconnect', {}).catch(() => undefined);
+      fs.rmSync(dir, { recursive: true, force: true, maxRetries: 20, retryDelay: 100 });
     }
   });
 
