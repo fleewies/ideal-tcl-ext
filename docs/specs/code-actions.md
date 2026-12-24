@@ -14,6 +14,7 @@ Offer one-click fixes for the linter's diagnostics (`docs/specs/linter.md`) and 
 |------|---------|
 | `lsp/codeactions.tcl` | All logic (namespace `::tcllsp::codeactions`). Pure Tcl 8.6, sourced by `server.tcl` after `lint.tcl`. |
 | `lsp/server.tcl` | Glue only: `source`, `codeActionProvider` capability, dispatch of `textDocument/codeAction`. |
+| `src/lsp/client.ts` | VS Code provider; passes the diagnostics' `code` both ways. |
 | `src/test/unit/codeactions.test.ts`, `test/fixtures/codeactions/**` | Tests (written by the test author). |
 
 ## 3. Protocol

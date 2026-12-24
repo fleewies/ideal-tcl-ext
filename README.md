@@ -176,7 +176,7 @@ checks that it matches. CI runs on Windows with Tcl/Tk 8.6.16.
 ## Roadmap
 
 - Debugger: attach to a running interpreter.
-- Language server: rename, signature help, SQL checks, `upvar` / `uplevel` tracking.
+- Language server: rename, SQL checks, `upvar` / `uplevel` tracking.
 
 ## License
 

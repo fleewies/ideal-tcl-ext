@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Quick fixes, source actions on `package require` and signature help now appear in VS Code: the language server had them, but the extension did not register them. The code of a problem (`TCL002`) is shown in the Problems panel.
+- Debugger: big files of TclOO classes load fast again (3,000 lines with a line ending with a backslash: about 0.03 s instead of 0.5 s); the time no longer grows with the square of the file size.
 - Highlighting: parameters in `proc`, `method`, `self method`, `constructor` and `itcl::body` definitions have the color of variables, including `{name default}` pairs, a bare `args` and lists on several lines; `constructor` and `method` are also recognized after `oo::define X` and `oo::objdefine $obj`.
 - Hot reload: a proc or method with a default argument in quotes (`{tag ""}`) is no longer reloaded at every save when it did not change.
 - Hot reload: valid code such as `my method $id {*}$args` or `set a "x"; set b 1` is no longer rejected as a syntax error.

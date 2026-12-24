@@ -259,4 +259,40 @@ suite('Tcl language server (in VS Code)', () => {
     assert.ok(msgs.includes('missing close-brace'), msgs.join('\n'));
     assert.ok(msgs.includes('unknown command "undefinedThing"'), msgs.join('\n'));
   });
+
+  test('quick fixes and source actions: offered for a diagnostic, applied to the document', async function () {
+    this.timeout(60000);
+    const doc = await vscode.workspace.openTextDocument({
+      language: 'tcl', content: 'package require msgcat\npackage require http\nset a 1\nset b [expr $a + 1]\nputs $b\n',
+    });
+    await vscode.window.showTextDocument(doc);
+    const code = (d: vscode.Diagnostic): unknown => d.code;
+    await wait('TCL002', () => vscode.languages.getDiagnostics(doc.uri).some((d) => code(d) === 'TCL002'));
+    const diag = vscode.languages.getDiagnostics(doc.uri).find((d) => code(d) === 'TCL002')!;
+    const actions = (range: vscode.Range, kind?: string): Thenable<vscode.CodeAction[]> =>
+      vscode.commands.executeCommand<vscode.CodeAction[]>('vscode.executeCodeActionProvider', doc.uri, range, kind);
+
+    // (VS Code adds its AI actions, which have no edit.)
+    const fixes = (await actions(diag.range)).filter((f) => f.edit);
+    assert.deepStrictEqual(fixes.map((f) => f.title), ['Wrap expression in braces', 'Ignore TCL002 on this line']);
+    assert.strictEqual(fixes[0].kind?.value, 'quickfix');
+    assert.strictEqual(fixes[0].isPreferred, true);
+    assert.ok(await vscode.workspace.applyEdit(fixes[0].edit!));
+    assert.strictEqual(doc.lineAt(3).text, 'set b [expr {$a + 1}]');
+
+    const sort = await actions(new vscode.Range(0, 0, 0, 0), 'source.sortPackageRequire');
+    assert.deepStrictEqual(sort.map((f) => f.title), ['Sort package require']);
+    assert.ok(await vscode.workspace.applyEdit(sort[0].edit!));
+    assert.deepStrictEqual([doc.lineAt(0).text, doc.lineAt(1).text], ['package require http', 'package require msgcat']);
+  });
+
+  test('signature help shows the arguments of a proc with the active one', async function () {
+    this.timeout(60000);
+    const doc = await vscode.workspace.openTextDocument({ language: 'tcl', content: 'proc area {w {h 1}} {}\narea 2 \n' });
+    const help = await vscode.commands.executeCommand<vscode.SignatureHelp>(
+      'vscode.executeSignatureHelpProvider', doc.uri, new vscode.Position(1, 7));
+    assert.strictEqual(help?.signatures[0].label, 'area w ?h?');
+    assert.strictEqual(help.signatures[0].parameters.length, 2);
+    assert.strictEqual(help.activeParameter, 1);
+  });
 });

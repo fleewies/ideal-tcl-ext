@@ -28,7 +28,20 @@ interface LspDocumentSymbol {
   children?: LspDocumentSymbol[];
 }
 interface LspSymbolInformation { name: string; kind: number; location: LspLocation; containerName?: string }
-interface LspDiagnostic { range: LspRange; severity?: number; message: string; source?: string }
+interface LspDiagnostic { range: LspRange; severity?: number; message: string; source?: string; code?: string }
+interface LspTextEdit { range: LspRange; newText: string }
+interface LspCodeAction {
+  title: string;
+  kind: string;
+  diagnostics?: LspDiagnostic[];
+  isPreferred?: boolean;
+  edit: { changes: Record<string, LspTextEdit[]> };
+}
+interface LspSignatureHelp {
+  signatures: Array<{ label: string; parameters: Array<{ label: [number, number] }> }>;
+  activeSignature: number;
+  activeParameter: number;
+}
 interface LspHierarchyItem {
   name: string; kind: number; detail?: string; uri: string; range: LspRange; selectionRange: LspRange;
 }
@@ -54,6 +67,7 @@ const fromHierarchyItem = (i: vscode.CallHierarchyItem | vscode.TypeHierarchyIte
   selectionRange: { start: fromPosition(i.selectionRange.start), end: fromPosition(i.selectionRange.end) },
 });
 const fromPosition = (p: vscode.Position): LspPosition => ({ line: p.line, character: p.character });
+const fromRange = (r: vscode.Range): LspRange => ({ start: fromPosition(r.start), end: fromPosition(r.end) });
 
 /** LSP SymbolKind and CompletionItemKind are the VS Code enums plus one. */
 const toSymbolKind = (k: number): vscode.SymbolKind => Math.max(0, k - 1) as vscode.SymbolKind;
@@ -71,7 +85,27 @@ function toDiagnostic(d: LspDiagnostic): vscode.Diagnostic {
     vscode.DiagnosticSeverity.Information, vscode.DiagnosticSeverity.Hint][d.severity ?? 1];
   const diag = new vscode.Diagnostic(toRange(d.range), d.message, severity);
   diag.source = d.source ?? 'tcl';
+  diag.code = d.code;
   return diag;
+}
+
+/** The server finds the quick fixes of a diagnostic from its code, range and message. */
+const fromDiagnostic = (d: vscode.Diagnostic): LspDiagnostic => ({
+  range: fromRange(d.range), severity: d.severity + 1, message: d.message, source: d.source,
+  code: typeof d.code === 'object' ? String(d.code.value) : d.code === undefined ? undefined : String(d.code),
+});
+
+function toCodeAction(a: LspCodeAction, diagnostics: readonly vscode.Diagnostic[]): vscode.CodeAction {
+  const action = new vscode.CodeAction(a.title, vscode.CodeActionKind.Empty.append(a.kind));
+  action.edit = new vscode.WorkspaceEdit();
+  for (const [uri, edits] of Object.entries(a.edit.changes)) {
+    action.edit.set(vscode.Uri.parse(uri), edits.map((e) => new vscode.TextEdit(toRange(e.range), e.newText)));
+  }
+  action.isPreferred = a.isPreferred;
+  // VS Code's own diagnostic objects, so that it links the fix to the problem
+  action.diagnostics = diagnostics.filter((d) => a.diagnostics?.some((f) =>
+    f.code === d.code && f.message === d.message && toRange(f.range).isEqual(d.range)));
+  return action;
 }
 
 export interface ServerSettings {
@@ -419,6 +453,37 @@ export class TclLanguageClient implements vscode.Disposable {
           return new vscode.CompletionList(items, r.isIncomplete);
         },
       }, '$', ':'),
+      vscode.languages.registerCodeActionsProvider(SELECTOR, {
+        provideCodeActions: async (doc, range, ctx) => {
+          this.didOpen(doc);
+          const r = await this.send<LspCodeAction[]>('textDocument/codeAction', {
+            textDocument: { uri: doc.uri.toString() },
+            range: fromRange(range),
+            context: {
+              diagnostics: ctx.diagnostics.filter((d) => d.code !== undefined).map(fromDiagnostic),
+              ...(ctx.only ? { only: [ctx.only.value] } : {}),
+            },
+          });
+          return r?.map((a) => toCodeAction(a, ctx.diagnostics));
+        },
+      }, { providedCodeActionKinds: [vscode.CodeActionKind.QuickFix, vscode.CodeActionKind.Source] }),
+      vscode.languages.registerSignatureHelpProvider(SELECTOR, {
+        provideSignatureHelp: async (doc, pos) => {
+          const r = await this.send<LspSignatureHelp | null>('textDocument/signatureHelp', this.docParams(doc, pos));
+          if (!r?.signatures.length) {
+            return undefined;
+          }
+          const help = new vscode.SignatureHelp();
+          help.signatures = r.signatures.map((s) => {
+            const sig = new vscode.SignatureInformation(s.label);
+            sig.parameters = s.parameters.map((p) => new vscode.ParameterInformation(p.label));
+            return sig;
+          });
+          help.activeSignature = r.activeSignature;
+          help.activeParameter = r.activeParameter;
+          return help;
+        },
+      }, { triggerCharacters: [' ', '-'], retriggerCharacters: [' '] }),
     );
   }
 
