@@ -181,9 +181,10 @@ proc ::tcldbg::liveDef {d} {
     }
 }
 
-# Argument lists compared as Tcl does: {a {b 1}} == {a {b 1}}, {{a}} == {a}.
+# Argument lists compared as Tcl does: {{a}} == {a}, {b ""} == {b {}} (Tcl
+# gives the second form back).
 proc ::tcldbg::normArgs {args} {
-    return [lmap a $args {expr {[llength $a] == 1 ? [lindex $a 0] : $a}}]
+    return [lmap a $args {expr {[llength $a] == 1 ? [lindex $a 0] : [list {*}$a]}}]
 }
 
 # Compiles a definition (a scratch proc) without running it. Returns "" when

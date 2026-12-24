@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Hot reload: a proc or method with a default argument in quotes (`{tag ""}`) is no longer reloaded at every save when it did not change.
 - Hot reload: valid code such as `my method $id {*}$args` or `set a "x"; set b 1` is no longer rejected as a syntax error.
 - SQL queries: columns of the same name (`SELECT a.id, b.id`) show their own values; each showed the value of the last one.
 - Hot reload: saving a Tcl file that the debugged program has not loaded no longer replaces its procs of the same name.

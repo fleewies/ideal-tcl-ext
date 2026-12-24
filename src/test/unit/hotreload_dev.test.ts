@@ -117,6 +117,19 @@ suite('Hot reload, reported cases (real tclsh)', function () {
     await client.waitOutput(() => /a2-1 2 s2/.test(client.output('stdout')));
   });
 
+  test('default arguments written with quotes: nothing is reloaded without change, a new default is', async () => {
+    const src = (tag: string): string => SRC.replace('CheckLetters {letters items}', `CheckLetters {letters items {tag ${tag}}}`)
+      .replace('proc cont {a}', 'proc cont {a {b ""}  {c "x y"} {d "\\n"}}');
+    fs.writeFileSync(file, src('""'));
+    await client.start({ program: file, interpreterPath: tclsh });
+    await client.waitOutput(() => /ready/.test(client.output('stdout')));
+    let r = await reload();
+    assert.deepStrictEqual([r.reloaded, r.errors], [[], []]);
+    fs.writeFileSync(file, src('new'));
+    r = await reload();
+    assert.deepStrictEqual(r.reloaded.map((x) => x.name), ['CheckLetters']);
+  });
+
   test('a real syntax error is still reported', async () => {
     await client.start({ program: file, interpreterPath: tclsh });
     await client.waitOutput(() => /ready/.test(client.output('stdout')));
