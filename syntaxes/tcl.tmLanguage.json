@@ -463,26 +463,196 @@
       ]
     },
     "proc-definition": {
-      "match": "(?:(?:^|(?<=[;\\[{])|(?<=public |private |protected ))[ \\t]*)?(?<![-\\w$:.@])(proc)[ \\t]+([^\\s{}\\[\\];]+)",
-      "captures": {
-        "1": {
-          "name": "storage.type.function.tcl"
+      "patterns": [
+        {
+          "begin": "(?:(?:^|(?<=[;\\[{])|(?<=public |private |protected ))[ \\t]*)?(?<![-\\w$:.@])(proc)[ \\t]+([^\\s{}\\[\\];]+)[ \\t]+(\\{)",
+          "beginCaptures": {
+            "1": {
+              "name": "storage.type.function.tcl"
+            },
+            "2": {
+              "name": "entity.name.function.tcl"
+            },
+            "3": {
+              "name": "punctuation.section.block.begin.tcl"
+            }
+          },
+          "end": "\\}",
+          "endCaptures": {
+            "0": {
+              "name": "punctuation.section.block.end.tcl"
+            }
+          },
+          "patterns": [
+            {
+              "include": "#parameters"
+            }
+          ]
         },
-        "2": {
-          "name": "entity.name.function.tcl"
+        {
+          "match": "(?:(?:^|(?<=[;\\[{])|(?<=public |private |protected ))[ \\t]*)?(?<![-\\w$:.@])(proc)[ \\t]+([^\\s{}\\[\\];]+)(?:[ \\t]+([^\\s{}\\[\\]\";$\\\\]+))?",
+          "captures": {
+            "1": {
+              "name": "storage.type.function.tcl"
+            },
+            "2": {
+              "name": "entity.name.function.tcl"
+            },
+            "3": {
+              "name": "variable.parameter.tcl"
+            }
+          }
         }
-      }
+      ]
     },
     "method-definition": {
-      "match": "(?:(?:^|(?<=[;\\[{])|(?<=public |private |protected ))[ \\t]*)?(?<![-\\w$:.@])(method|itcl::body)[ \\t]+([^\\s{}\\[\\];]+)",
-      "captures": {
-        "1": {
-          "name": "storage.type.function.method.tcl"
+      "patterns": [
+        {
+          "begin": "(?:(?:^|(?<=[;\\[{])|(?<=public |private |protected ))[ \\t]*)?(?<![-\\w$:.@])(self)[ \\t]+(method)[ \\t]+([^\\s{}\\[\\];]+)[ \\t]+(\\{)",
+          "beginCaptures": {
+            "1": {
+              "name": "keyword.other.oo.tcl"
+            },
+            "2": {
+              "name": "storage.type.function.method.tcl"
+            },
+            "3": {
+              "name": "entity.name.function.method.tcl"
+            },
+            "4": {
+              "name": "punctuation.section.block.begin.tcl"
+            }
+          },
+          "end": "\\}",
+          "endCaptures": {
+            "0": {
+              "name": "punctuation.section.block.end.tcl"
+            }
+          },
+          "patterns": [
+            {
+              "include": "#parameters"
+            }
+          ]
         },
-        "2": {
-          "name": "entity.name.function.method.tcl"
+        {
+          "match": "(?:(?:^|(?<=[;\\[{])|(?<=public |private |protected ))[ \\t]*)?(?<![-\\w$:.@])(self)[ \\t]+(method)[ \\t]+([^\\s{}\\[\\];]+)(?:[ \\t]+([^\\s{}\\[\\]\";$\\\\]+))?",
+          "captures": {
+            "1": {
+              "name": "keyword.other.oo.tcl"
+            },
+            "2": {
+              "name": "storage.type.function.method.tcl"
+            },
+            "3": {
+              "name": "entity.name.function.method.tcl"
+            },
+            "4": {
+              "name": "variable.parameter.tcl"
+            }
+          }
+        },
+        {
+          "begin": "(?:(?:^|(?<=[;\\[{])|(?<=public |private |protected ))[ \\t]*)?(?<![-\\w$:.@])(method|itcl::body)[ \\t]+([^\\s{}\\[\\];]+)[ \\t]+(\\{)",
+          "beginCaptures": {
+            "1": {
+              "name": "storage.type.function.method.tcl"
+            },
+            "2": {
+              "name": "entity.name.function.method.tcl"
+            },
+            "3": {
+              "name": "punctuation.section.block.begin.tcl"
+            }
+          },
+          "end": "\\}",
+          "endCaptures": {
+            "0": {
+              "name": "punctuation.section.block.end.tcl"
+            }
+          },
+          "patterns": [
+            {
+              "include": "#parameters"
+            }
+          ]
+        },
+        {
+          "match": "(?:(?:^|(?<=[;\\[{])|(?<=public |private |protected ))[ \\t]*)?(?<![-\\w$:.@])(method|itcl::body)[ \\t]+([^\\s{}\\[\\];]+)(?:[ \\t]+([^\\s{}\\[\\]\";$\\\\]+))?",
+          "captures": {
+            "1": {
+              "name": "storage.type.function.method.tcl"
+            },
+            "2": {
+              "name": "entity.name.function.method.tcl"
+            },
+            "3": {
+              "name": "variable.parameter.tcl"
+            }
+          }
+        },
+        {
+          "begin": "(?:(?:^|(?<=[;\\[{])|(?<=public |private |protected ))[ \\t]*)?(?<![-\\w$:.@])(constructor)[ \\t]+(\\{)",
+          "beginCaptures": {
+            "1": {
+              "name": "keyword.other.oo.tcl"
+            },
+            "2": {
+              "name": "punctuation.section.block.begin.tcl"
+            }
+          },
+          "end": "\\}",
+          "endCaptures": {
+            "0": {
+              "name": "punctuation.section.block.end.tcl"
+            }
+          },
+          "patterns": [
+            {
+              "include": "#parameters"
+            }
+          ]
         }
-      }
+      ]
+    },
+    "parameters": {
+      "patterns": [
+        {
+          "include": "#line-continuation"
+        },
+        {
+          "begin": "(\\{)[ \\t]*([^\\s{}\"\\\\]+)?",
+          "beginCaptures": {
+            "1": {
+              "name": "punctuation.section.block.begin.tcl"
+            },
+            "2": {
+              "name": "variable.parameter.tcl"
+            }
+          },
+          "end": "\\}",
+          "endCaptures": {
+            "0": {
+              "name": "punctuation.section.block.end.tcl"
+            }
+          },
+          "patterns": [
+            {
+              "include": "#string-in-braces"
+            },
+            {
+              "include": "#braces"
+            },
+            {
+              "include": "#escape"
+            }
+          ]
+        },
+        {
+          "name": "variable.parameter.tcl",
+          "match": "[^\\s{}\"\\\\]+"
+        }
+      ]
     },
     "class-definition": {
       "patterns": [
@@ -508,6 +678,21 @@
             },
             "2": {
               "name": "entity.name.type.class.tcl"
+            }
+          }
+        },
+        {
+          "match": "(?:(?:^|(?<=[;\\[{])|(?<=public |private |protected ))[ \\t]*)?(?<![-\\w$:.@])(oo::objdefine)[ \\t]+(\\$(?:::)?[A-Za-z_][A-Za-z0-9_]*(?:::[A-Za-z0-9_]+)*(?:\\([^)\\s]*\\))?|\\[[^\\[\\]]*\\]|\\{[^{}]*\\}|[^\\s{}\\[\\]\";$\\\\]+)(?=[ \\t]+(?:self[ \\t]+)?method[ \\t])",
+          "captures": {
+            "1": {
+              "name": "keyword.other.oo.tcl"
+            },
+            "2": {
+              "patterns": [
+                {
+                  "include": "#arguments"
+                }
+              ]
             }
           }
         }

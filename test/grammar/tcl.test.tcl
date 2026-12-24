@@ -83,3 +83,26 @@ set greet "toto ${tutu}"
 set cmd "result: [expr {1+1}]"
 #        ^^^^^^^^ string.quoted.double.tcl
 #                 ^ - string.quoted.double.tcl
+
+# Parameters of procs
+proc hello {name {greeting Hello} {tag "a b"} args} {
+#           ^^^^ variable.parameter.tcl
+#                 ^^^^^^^^ variable.parameter.tcl
+#                          ^^^^^ - variable.parameter.tcl
+#                                  ^^^ variable.parameter.tcl
+#                                      ^^^^^ string.quoted.double.tcl
+#                                             ^^^^ variable.parameter.tcl
+    puts $name
+#   ^^^^ keyword.control.builtin.tcl
+}
+proc all args { puts $args }
+#        ^^^^ variable.parameter.tcl
+#               ^^^^ keyword.control.builtin.tcl
+proc multi {
+    first
+#   ^^^^^ variable.parameter.tcl
+    {second 2}
+#    ^^^^^^ variable.parameter.tcl
+} { set list {first second} }
+#   ^^^ keyword.control.builtin.tcl
+#             ^^^^^ - variable.parameter.tcl
