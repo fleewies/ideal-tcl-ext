@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Hot reload: valid code such as `my method $id {*}$args` or `set a "x"; set b 1` is no longer rejected as a syntax error.
 - SQL queries: columns of the same name (`SELECT a.id, b.id`) show their own values; each showed the value of the last one.
 - Hot reload: saving a Tcl file that the debugged program has not loaded no longer replaces its procs of the same name.
 - Debugger: several breakpoints on one line (inline breakpoints) no longer block later breakpoint changes in the file; one of them is used, the one without a condition first.

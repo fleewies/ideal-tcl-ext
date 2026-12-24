@@ -191,32 +191,20 @@ proc ::tcldbg::normArgs {args} {
 proc ::tcldbg::checkDef {d} {
     variable hotSkip
     # (Tcl compiles a script with a syntax error into code that fails when
-    # it runs: the compile check below misses it.)
+    # it runs: the compile check below does not fail.)
     foreach part [list [dict get $d args] [dict get $d body]] {
         if {![info complete $part\n]} {
             return "syntax error (missing close-brace, bracket or quote)"
         }
     }
-    # Each command of the body must be a well-formed list of words (this
-    # catches `"abc"def`: extra characters after close-quote).
-    set buf {}
-    foreach l [split [dict get $d body] \n] {
-        if {$buf eq "" && [regexp {^\s*(#|$)} $l]} {
-            continue
-        }
-        append buf [expr {$buf eq "" ? "" : "\n"}] $l
-        if {![info complete $buf\n] || [regexp {(^|[^\\])(\\\\)*\\$} $buf]} {
-            continue
-        }
-        if {[string first \[ $buf] < 0 && [catch {llength $buf} e]} {
-            return "syntax error: $e"
-        }
-        set buf {}
-    }
     set hotSkip 1
     try {
         proc ::tcldbg::hotCheck [dict get $d args] [dict get $d body]
-        ::tcl::unsupported::disassemble proc ::tcldbg::hotCheck
+        set code [::tcl::unsupported::disassemble proc ::tcldbg::hotCheck]
+        # `"abc"def`: Tcl compiles the error itself (its text and its options, then `syntax`).
+        if {[regexp {"(extra characters after close-(?:quote|brace))"\s*\n(?:[^\n]* push\d [^\n]*\n)?\s*\(\d+\) syntax } $code - msg]} {
+            return "syntax error: $msg"
+        }
         return {}
     } on error {msg} {
         return $msg

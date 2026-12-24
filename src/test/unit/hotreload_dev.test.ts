@@ -92,12 +92,38 @@ suite('Hot reload, reported cases (real tclsh)', function () {
     assert.deepStrictEqual(r.reloaded, []);
   });
 
+  test('valid code that is not a Tcl list ({*}$args, a semicolon after a quote or a brace) is reloaded', async () => {
+    const src = (v: number): string => [
+      'oo::class create Highlighter { method Highlight.ORGANE {id args} { return "$id-$args" } }',
+      'oo::define Highlighter method hilit.ORGANE {id args} {',
+      `    set v ${v}`,
+      '    my Highlight.ORGANE $id$v {*}$args',
+      '}',
+      'proc semi {} {',
+      '    set a "x"; set b {y};# note "a"b',
+      `    if {$a eq "x"} {return s${v}}; return 0`,
+      '}',
+      'Highlighter create h',
+      'puts ready',
+      'for {set i 0} {$i < 400} {incr i} { puts "[h hilit.ORGANE a 1 2] [semi]"; after 25 }',
+      ''].join('\n');
+    fs.writeFileSync(file, src(1));
+    await client.start({ program: file, interpreterPath: tclsh });
+    await client.waitOutput(() => /a1-1 2 s1/.test(client.output('stdout')));
+    fs.writeFileSync(file, src(2));
+    const r = await reload();
+    assert.deepStrictEqual(r.errors, []);
+    assert.deepStrictEqual(r.reloaded.map((x) => x.name), ['hilit.ORGANE', '::semi']);
+    await client.waitOutput(() => /a2-1 2 s2/.test(client.output('stdout')));
+  });
+
   test('a real syntax error is still reported', async () => {
     await client.start({ program: file, interpreterPath: tclsh });
     await client.waitOutput(() => /ready/.test(client.output('stdout')));
     fs.writeFileSync(file, SRC.replace('return $letters', 'set q "abc"def\n    return $letters'));
     const r = await reload();
     assert.strictEqual(r.errors.length, 1);
+    assert.match(r.errors[0].message, /extra characters after close-quote/);
     assert.deepStrictEqual(r.reloaded, []);
   });
 });
