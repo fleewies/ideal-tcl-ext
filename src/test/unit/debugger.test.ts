@@ -1884,6 +1884,31 @@ suite('Tcl debugger: breakpoints in TclOO classes (real tclsh)', function () {
     assert.deepStrictEqual([top.name, top.line], ['::Long <constructor>', line + 4]);
   });
 
+  test('a big file of classes with a continued line loads fast, its last method stops at its line', async function () {
+    this.timeout(60000);
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tcl-bigclass-'));
+    const file = path.join(dir, 'big.tcl');
+    const count = 2000;
+    const lines = ['set t0 [clock milliseconds]', 'set z [list a \\', '    b]', 'oo::class create Big {'];
+    for (let i = 0; i < count; i++) {
+      lines.push(`    method m${i} {a} {`, `        set x [expr {$a + ${i}}]`, '        return $x', '    }', '');
+    }
+    const line = lines.length - 3; // `set x` of the last method
+    lines.push('}', 'puts "loaded in [expr {[clock milliseconds] - $t0}] ms"', `[Big new] m${count - 1} 1`, '');
+    fs.writeFileSync(file, lines.join('\n'));
+    try {
+      const stopped = client.event('stopped', 45000);
+      await client.start({ program: file, interpreterPath: tclsh }, { [file]: [{ line }] });
+      await stopped;
+      assert.strictEqual((await client.top())[0].line, line);
+      // Was over 4 s when the time grew with the square of the size, about 0.1 s since.
+      const ms = Number(/loaded in (\d+) ms/.exec(client.output('stdout'))?.[1]);
+      assert.ok(ms < 2000, `loaded in ${ms} ms`);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   test('a breakpoint removed: the filters of the class are its own again', async () => {
     const file = fixture('oobp/more.tcl');
     await expectStop(file, file, 'twin');
