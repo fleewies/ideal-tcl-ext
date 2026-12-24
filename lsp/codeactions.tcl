@@ -242,6 +242,10 @@ proc ::tcllsp::codeactions::FixBrace {a text eol s msg} {
     if {![string match "*probably the one*" $msg]} {
         set h [::tcllsp::BraceHint $text $s]
         if {$h >= 0} {
+            if {[::tcllsp::InComment $text $h]} {
+                # The comment is to be changed: a close-brace would be a command.
+                return {}
+            }
             set b $h
         }
     }

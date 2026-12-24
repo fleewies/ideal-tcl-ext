@@ -62,6 +62,8 @@ line holding `B`.
   `<= I` and that does not start with `}` (or to the end of the document). The fix inserts `EOL` + `I` + `}` at
   the end of the last non-blank line before it (at least `B`'s own line).
 
+No action when `B` is in a comment line (Tcl counts its braces): the comment is what must change.
+
 The inserted `}` is therefore on its own line, indented like the line that opens the block.
 
 ### 4.2 TCL002 unbraced expr

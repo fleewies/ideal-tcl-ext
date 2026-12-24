@@ -76,14 +76,21 @@ proc ::tcllsp::Analyze {text} {
         if {$msg eq "missing close-brace"} {
             set hint [BraceHint $text $s]
             if {$hint >= 0} {
-                lappend errors [list $hint [expr {$hint + 1}] \
-                    "this block is probably the one missing its close-brace (see indentation)" 2]
+                lappend errors [list $hint [expr {$hint + 1}] [expr {[InComment $text $hint]
+                    ? "unbalanced brace in a comment: Tcl counts the braces of comments inside a braced block"
+                    : "this block is probably the one missing its close-brace (see indentation)"}] 2]
             }
         }
     }
-    # Comment lines are left out, as the parser does not count their braces
-    regsub -all -line {^[ \t]*#.*$} $text {} code
-    if {![llength $errors] && ![info complete $code]} {
+    foreach cmd $cmds {
+        # A block closed too early, such as by a brace in one of its comments.
+        set w [lindex [dict get $cmd words] 0]
+        if {[dict get $w type] eq "bare" && [string index $text [dict get $w start]] eq "\}"} {
+            lappend errors [list [dict get $w start] [expr {[dict get $w start] + 1}] \
+                "unmatched close-brace: the block above ends earlier (Tcl counts the braces of comments)" 1]
+        }
+    }
+    if {![llength $errors] && ![info complete $text]} {
         lappend errors [list [expr {max(0, $end - 1)}] $end "incomplete script (info complete)" 1]
     }
     set vars {}
@@ -955,20 +962,24 @@ proc ::tcllsp::ClassDefCommand {text words cmd cname ctx itcl {mode {}}} {
     return {}
 }
 
+# 1 when offset o is in a comment line.
+proc ::tcllsp::InComment {text o} {
+    set ls [expr {[string last \n $text $o] + 1}]
+    return [regexp {\A[ \t]*#} [string range $text $ls $o]]
+}
+
 # Offset of the "{" that is most likely unclosed, judging by indentation,
 # among the blocks inside the unclosed word opened at offset o; -1 if none.
 proc ::tcllsp::BraceHint {text o} {
     set stack {}
     set len [string length $text]
     set j [expr {$o + 1}]
-    while {[regexp -start $j -indices {[{}\\#]} $text m]} {
+    while {[regexp -start $j -indices {[{}\\]} $text m]} {
         set m [lindex $m 0]
         set c [string index $text $m]
         set j [expr {$m + 1}]
         if {$c eq "\\"} {
             incr j
-        } elseif {$c eq "#"} {
-            set j [::tclparse::SkipCommentLine $text $m $len]
         } elseif {$c eq "\{"} {
             lappend stack $m
         } elseif {[llength $stack]} {

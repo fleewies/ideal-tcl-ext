@@ -40,7 +40,7 @@ All have `source: "tcl"` (built-in) or `"nagelfar"`, and a string `code` field (
 
 | Code | Severity | Engine | Message | Range |
 |---|---|---|---|---|
-| TCL001 | Error (1); Warning (2) for the "probably the one missing its close-brace" hint | always | the parser's message: `missing close-brace`, `missing close-bracket`, `missing close-quote`, `incomplete script (info complete)`, ... (unchanged from before) | as before |
+| TCL001 | Error (1); Warning (2) for the "probably the one missing its close-brace" and "unbalanced brace in a comment" hints | always | the parser's message: `missing close-brace`, `missing close-bracket`, `missing close-quote`, `unmatched close-brace: ...`, `incomplete script (info complete)`, ... Braces in the comments of a braced block count, as in Tcl; when one is the likely cause the hint is `unbalanced brace in a comment: ...` | as before |
 | TCL002 | Warning (2) | builtin | `expr` arguments are not braced: `expr without braces: wrap the expression in {}` | from the first to the last argument word of `expr`, including `expr`'s own arguments in `[expr ...]` substitutions |
 | TCL003 | Warning (2) | builtin | `wrong # args: should be "<usage>"` (unchanged) | as before |
 | TCL004 | Warning (2) | builtin | `variable "<name>" is read before it is set` | the `$name` occurrence |
