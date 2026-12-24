@@ -73,7 +73,9 @@ proc ::sqr::rowValue {array column op} {
 
 # Runs $sql with the parameters set as variables of this proc's frame (db eval
 # reads $x / :x / @x there). Returns a dict: results truncated elapsed.
-proc ::sqr::execute {_sq_db _sq_sql _sq_params _sq_max _sq_null} {
+# After $max rows: $all 0 stops the script there, 1 runs it to its end
+# without keeping the other rows.
+proc ::sqr::execute {_sq_db _sq_sql _sq_params _sq_max _sq_null _sq_all} {
     foreach _sq_p $_sq_params {
         set _sq_name [dict get $_sq_p name]
         set _sq_type [dict get $_sq_p type]
@@ -96,8 +98,17 @@ proc ::sqr::execute {_sq_db _sq_sql _sq_params _sq_max _sq_null} {
     set _sq_t0 [clock microseconds]
     $_sq_db eval $_sq_sql _sq_row {
         if {$_sq_count >= $_sq_max} {
-            set _sq_trunc 1
-            break
+            if {!$_sq_all} {
+                set _sq_trunc 1
+                break
+            }
+            # The statements after this one must run too.
+            if {!$_sq_trunc} {
+                set _sq_trunc 1
+                trace remove variable _sq_row write ::sqr::rowValue
+                set ::sqr::values {}
+            }
+            continue
         }
         if {$_sq_first || $_sq_row(*) ne $_sq_cols} {
             if {!$_sq_first} {
@@ -173,7 +184,7 @@ proc ::sqr::main {} {
             fail $msg
         }
     }
-    if {[catch {execute ::sqr_db $sql $params $max $null} res]} {
+    if {[catch {execute ::sqr_db $sql $params $max $null $transact} res]} {
         set failed 1
         set err $res
     }
