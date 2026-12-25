@@ -257,13 +257,14 @@ proc ::tcldbg::syncCtors {} {
     set trace {enterstep ::tcldbg::stepProc}
     foreach cls $ctorTraced {
         if {![dict exists $want $cls]} {
-            catch {trace remove execution $cls {*}$trace}
+            dropTrace $cls ::tcldbg::stepProc
         }
     }
     set ctorTraced [dict keys $want]
     foreach cls $ctorTraced {
-        if {$trace ni [trace info execution $cls]} {
-            trace add execution $cls {*}$trace
+        if {$trace ni [trace info execution $cls]
+                || [dict exists $::tcldbg::lateDrops [list $cls ::tcldbg::stepProc]]} {
+            keepTrace $cls ::tcldbg::stepProc
         }
     }
     foreach cls $ctorBp {

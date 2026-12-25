@@ -199,7 +199,11 @@ proc ::tcllsp::Ensure {key} {
     }
     if {[dict get $Docs($key) dirty]} {
         set text [dict get $Docs($key) text]
-        set a [Analyze $text]
+        if {[catch {Analyze $text} a]} {
+            # This document alone goes without results, not the workspace
+            Log "analysis of [dict get $Docs($key) uri] failed: $a\n$::errorInfo"
+            set a [Analyze {}]
+        }
         # Lint while the parsed ranges are still cached
         if {[dict get $Docs($key) open]} {
             set l [lint::Collect $text]

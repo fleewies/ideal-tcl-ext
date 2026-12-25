@@ -187,6 +187,17 @@ namespace eval ::tcldbg {
     # errLoc(<proc>,<first line>,<command>): location of an error (checkError).
     variable errLoc
     array set errLoc {}
+    # {<traced command> <its name> <enter callback>} while step traces wait
+    # to be removed, and those traces {<name> <callback>} (dropTrace).
+    variable late {}
+    variable lateDrops {}
+    # alive(<proc>): names that keep its command (see onProc).
+    variable alive
+    array set alive {}
+    # errPlace(<fileKey>,<command>): same in the top-level code of a sourced
+    # file (placeInFile).
+    variable errPlace
+    array set errPlace {}
     # See onErrorInfo.
     variable busy 0
     # Restart Frame: {level command} to run again after the resume.

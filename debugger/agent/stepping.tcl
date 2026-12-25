@@ -375,7 +375,10 @@ proc ::tcldbg::stopWith {reason stack args} {
 # the later calls are skipped.
 proc ::tcldbg::stepProc {cmd op} {
     variable lastCC
-    if {!$::tcldbg::armed && [info cmdcount] - $lastCC > $::tcldbg::dupGap} {
+    # (While the global trace waits to be removed, its callback has seen this
+    # command, see dropTrace.)
+    if {!$::tcldbg::armed && [info cmdcount] - $lastCC > $::tcldbg::dupGap
+            && ($::tcldbg::late eq "" || $cmd ne [lindex $::tcldbg::late 0])} {
         step $cmd $op 1
     }
     set lastCC [info cmdcount]

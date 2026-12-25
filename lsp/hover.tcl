@@ -470,7 +470,7 @@ proc ::tcllsp::HoverDocs::At {a text offset r} {
         set e [dict get $w ce]
     }
     set w0 [lindex $words 0]
-    set cmd [expr {[dict get $w0 literal] ? [dict get $w0 value] : ""}]
+    set cmd [::tclparse::Literal $w0]
     set kind [expr {$r eq "" ? "" : [lindex $r 1]}]
 
     if {$idx == 0} {
