@@ -307,6 +307,20 @@ suite('Tcl language server', function () {
     client.conn.notify('textDocument/didClose', { textDocument: { uri: uriOf('oo.tcl') } });
   });
 
+  test('NaN as a word and [namespace path] do not stop the analysis of the workspace', async () => {
+    client.open([
+      'set v NaN', 'lappend l nan', 'if {$v eq "NaN"} {}', 'puts [namespace path]', 'NaN::f nan',
+      'proc nan {nan} { return $nan }', 'oo::class create C { forward NaN nan; constructor NaN {} }', 'unknownOdd', ''].join('\n'), 'odd_words.tcl');
+    client.open('proc p {} {}\nunknownOther\n', 'odd_other.tcl');
+    await client.waitFor(() => !!client.diagnosticsOf('odd_words.tcl') && !!client.diagnosticsOf('odd_other.tcl'));
+    const messages = (name: string) => client.diagnosticsOf(name)!.map((x) => x.message);
+    assert.ok(messages('odd_words.tcl').includes('unknown command "unknownOdd"'));
+    assert.deepStrictEqual(messages('odd_other.tcl'), ['unknown command "unknownOther"']);
+    for (const name of ['odd_words.tcl', 'odd_other.tcl']) {
+      client.conn.notify('textDocument/didClose', { textDocument: { uri: uriOf(name) } });
+    }
+  });
+
   test('edits update diagnostics and the index', async () => {
     const uri = uriOf('scratch.tcl');
     client.diagnostics.clear();

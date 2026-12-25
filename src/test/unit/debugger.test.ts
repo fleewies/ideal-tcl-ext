@@ -888,6 +888,127 @@ suite('Tcl debugger (real tclsh)', function () {
     assert.strictEqual(client.exitCode(), 1);
   });
 
+  // Runs a program written in a temporary folder and continues at each stop.
+  // The stops: name:line of the frames.
+  const runAll = async (files: Record<string, string>, breakpoints: Record<string, number[]>, filters: string[],
+    next = 'continue'): Promise<string[]> => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tcldbg-'));
+    try {
+      for (const [name, text] of Object.entries(files)) {
+        fs.mkdirSync(path.dirname(path.join(dir, name)), { recursive: true });
+        fs.writeFileSync(path.join(dir, name), text);
+      }
+      const bps: Record<string, Array<{ line: number }>> = {};
+      for (const [name, lines] of Object.entries(breakpoints)) {
+        bps[path.join(dir, name)] = lines.map((line) => ({ line }));
+      }
+      const stops: string[] = [];
+      const done = client.event('terminated').then(() => undefined);
+      let stopped = client.event<DebugProtocol.StoppedEvent>('stopped');
+      await client.start({ program: path.join(dir, 'main.tcl'), interpreterPath: tclsh }, bps, filters);
+      while (await Promise.race([stopped, done])) {
+        stops.push((await client.top()).slice(0, 2).map((f) => `${path.basename(f.source?.path ?? '')}:${f.line}`).join(' < '));
+        stopped = client.event<DebugProtocol.StoppedEvent>('stopped');
+        await client.request(next, { threadId: 1 });
+      }
+      return stops;
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  };
+
+  test('Uncaught Errors: errors caught in the top-level code of a sourced file or a package do not stop', async () => {
+    const source = 'source [file join [file dirname [info script]] inc.tcl]';
+    const stops = await runAll({
+      'main.tcl': `${source}\nproc load {} {\n    ${source}\n}\nload\n`
+        + 'lappend auto_path [file join [file dirname [info script]] lib]\npackage require mypkg\n'
+        + 'catch {source [file join [file dirname [info script]] bad.tcl]}\nputs "end $n"\n',
+      'inc.tcl': 'set a 1\ncatch {nosuch1 $a}\nif {[catch {\n    nosuch2 $a\n} e]} {incr n}\n'
+        + 'namespace eval q {\n    catch {nosuch3}\n}\nforeach i {1 2} {catch {nosuch4 $i}}\n'
+        + 'proc go {} {\n    catch {nosuch5}\n}\ngo\ncatch {package require nosuchpackage}\n',
+      'bad.tcl': 'set b 1\nnosuch6 $b\n',
+      'lib/pkgIndex.tcl': 'package ifneeded mypkg 1.0 [list source [file join $dir mypkg.tcl]]\n',
+      'lib/mypkg.tcl': 'package provide mypkg 1.0\ncatch {nosuch7}\nif {[catch {nosuch8}]} {incr n}\n',
+    }, {}, ['uncaught']);
+    assert.deepStrictEqual(stops, []);
+    assert.match(client.output('stdout'), /end 2/);
+    assert.strictEqual(client.exitCode(), 0);
+  });
+
+  test('Uncaught Errors: an error in the top-level code of a sourced file stops at its line', async () => {
+    const stops = await runAll({
+      'main.tcl': 'proc load {f} {\n    source $f\n}\nload [file join [file dirname [info script]] inc.tcl]\n',
+      'inc.tcl': 'set a 1\ncatch {other}\n\nnosuch $a\n',
+    }, {}, ['uncaught']);
+    assert.deepStrictEqual(stops, ['inc.tcl:4 < main.tcl:4']);
+    assert.match(client.output('stderr'), /inc\.tcl" line 4\)/);
+    assert.strictEqual(client.exitCode(), 1);
+  });
+
+  test('Uncaught Errors: a sourced file with the same command caught and not caught', async () => {
+    const stops = await runAll({
+      'main.tcl': 'source [file join [file dirname [info script]] inc.tcl]\n',
+      'inc.tcl': 'catch {nosuch}\nset a 1\nnosuch\n',
+    }, {}, ['uncaught']);
+    assert.deepStrictEqual(stops, ['inc.tcl:3']);
+  });
+
+  test('a proc that deletes or defines itself again while it runs does not crash Tcl', async () => {
+    // (As Itcl does when it loads. Without the agent's care, Tcl's
+    // [info frame] reads the freed command.)
+    const main = [
+      'namespace eval ::lib {', '    proc init {} {', '        rename init {}', '        foreach i {1 2 3 4 5 6 7 8} {',
+      '            if {![catch {uplevel #0 [list source nofile$i]}]} {return}', '        }', '    }', '}',
+      'set def {proc again {} {return 3}}', 'proc again {} {', '    eval $::def', '    eval $::def',
+      '    for {set i 0} {$i < 20} {incr i} {', '        catch {nosuch $i}', '    }', '    return [again]', '}',
+      'trace add variable ::go write {::lib::init ;#}', 'set ::go 1',
+      'trace add variable ::go2 write {again ;#}', 'set ::go2 1', 'puts "end [again]"', ''].join('\n');
+    assert.deepStrictEqual(await runAll({ 'main.tcl': main }, {}, ['uncaught']), []);
+    assert.match(client.output('stdout'), /end 3/);
+    assert.strictEqual(client.exitCode(), 0);
+  });
+
+  test('a breakpoint outside procs and one in a proc that loads a package do not crash Tcl', async () => {
+    const stops = await runAll({
+      'main.tcl': 'lappend auto_path [file join [file dirname [info script]] lib]\nproc p {} {\n    set x 1\n'
+        + '    catch {package require nosuch}\n    return done\n}\nputs [p]\nputs end\n',
+      'lib/pkgIndex.tcl': 'if {1} {\n    proc ::pkgidx {dir} {\n        set all [list]\n        return\n    }\n}\n::pkgidx $dir\n',
+    }, { 'main.tcl': [3], 'lib/pkgIndex.tcl': [3] }, []);
+    assert.deepStrictEqual(stops, ['main.tcl:3 < main.tcl:7', 'pkgIndex.tcl:3 < pkgIndex.tcl:7']);
+    assert.match(client.output('stdout'), /done\s+end/);
+    assert.strictEqual(client.exitCode(), 0);
+  });
+
+  test('removing the breakpoint of a calling proc while stopped does not crash Tcl', async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tcldbg-'));
+    try {
+      const file = path.join(dir, 'main.tcl');
+      fs.writeFileSync(file, 'proc p {} {\n    set a 1\n    q\n    set b 2\n}\nproc q {} {\n    set c 3\n    return\n}\np\np\nputs end\n');
+      const set = (lines: number[]) => client.request('setBreakpoints', { source: { path: file }, breakpoints: lines.map((line) => ({ line })) });
+      const done = client.event('terminated').then(() => undefined);
+      let stopped = client.event<DebugProtocol.StoppedEvent>('stopped');
+      await client.start({ program: file, interpreterPath: tclsh }, { [file]: [{ line: 2 }, { line: 7 }] });
+      const stops: number[] = [];
+      while (await Promise.race([stopped, done])) {
+        stops.push((await client.top())[0].line);
+        if (stops.length === 2) {
+          await set([7]);
+        } else if (stops.length === 3) {
+          // Both removed, one put back before the program goes on.
+          await set([]);
+          await set([4]);
+        }
+        stopped = client.event<DebugProtocol.StoppedEvent>('stopped');
+        await client.request('continue', { threadId: 1 });
+      }
+      assert.deepStrictEqual(stops, [2, 7, 7, 4]);
+      assert.match(client.output('stdout'), /end/);
+      assert.strictEqual(client.exitCode(), 0);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   test('Debug Console input goes to the program\'s stdin while it runs', async () => {
     const file = fixture('stdin.tcl');
     await client.start({ program: file, interpreterPath: tclsh });

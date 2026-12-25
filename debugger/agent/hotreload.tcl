@@ -461,6 +461,7 @@ proc ::tcldbg::hotReload {file} {
     unset -nocomplain staticProcs($key) fileLines($key) chunks($key) ::tcldbg::mapOf($key)
     array unset caught
     array unset errLoc
+    array unset ::tcldbg::errPlace
     array unset scriptAt
     catch {refreshFile $key $file}
     # Report.

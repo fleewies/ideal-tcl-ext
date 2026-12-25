@@ -426,7 +426,25 @@ proc ::tcldbg::checkError {n1 n2 op} {
     set lvl [expr {[info level] - 2}]
     # Where the error is: in a proc of the program, or in top-level code.
     set loc {}
-    if {$lvl > 0} {
+    set sourced [sourcedFile $d $cmd]
+    if {$sourced ne ""} {
+        set key [keyOf $sourced]
+        if {$key eq ""} {
+            return
+        }
+        lassign [placeInFile $key $sourced $cmd] line caught
+        # (Reading the file changes the line Tcl reports, see below.)
+        catch {return -code error -errorline [expr {max($line, 1)}] {}}
+        if {$caught < 0} {
+            # Code the file builds (eval, uplevel...), or the same command
+            # caught at one place and not at another: if the error leaves
+            # the file, the command that sources it reports it.
+            return
+        }
+        set loc [list $key $sourced $line "(global)" $line]
+    } elseif {$lvl > 0 && !([dict exists $d file] && [dict get $d type] eq "source"
+            && [dict get $d file] eq [info script] && [info script] ne $::tcldbg::script
+            && [dict exists $d level] && [info level] - [dict get $d level] == $lvl)} {
         set name [lindex [info level $lvl] 0]
         catch {set name [uplevel #[expr {$lvl - 1}] [list namespace which -command $name]]}
         if {![info exists ::tcldbg::procAt($name)]} {
@@ -452,13 +470,23 @@ proc ::tcldbg::checkError {n1 n2 op} {
         }
         set loc $::tcldbg::errLoc($id)
     } else {
+        # (At level $lvl: a proc may run the `source` command.)
         set cur [info level]
         for {set i $top} {$i > 0} {incr i -1} {
             set d [dict merge {cmd {}} [info frame $i]]
+            if {[dict get $d type] eq "proc" && ![dict exists $d file]
+                    && ![dict exists $d class] && ![dict exists $d method]
+                    && !([dict exists $d proc] && ([string match ::tcldbg::* [dict get $d proc]]
+                        || [info exists ::tcldbg::procAt([dict get $d proc])]))} {
+                # A proc of a compiled library runs the script (`uplevel
+                # #0`, such as Itcl looking for its files): decide in the
+                # caller.
+                return
+            }
             if {[dict get $d type] ne "source" || ![dict exists $d file]} {
                 continue
             }
-            if {[dict exists $d level] && $cur - [dict get $d level] != 0} {
+            if {[dict exists $d level] && $cur - [dict get $d level] != $lvl} {
                 continue
             }
             set key [keyOf [dict get $d file]]
@@ -483,6 +511,17 @@ proc ::tcldbg::checkError {n1 n2 op} {
             # command when the error leaves the file.
             if {![regexp {\n    \(file "([^\n]*)" line (\d+)\)(\n    invoked from within\n"[^\n]*")?$} $info -> file line]} {
                 return
+            }
+            if {$file ne $::tcldbg::script && [info script] eq $::tcldbg::script} {
+                # A file that the main file sources: the main file may catch
+                # its error, wait.
+                return
+            }
+            # The file where the error started, when no proc is involved.
+            if {[regexp {^(.*?)\n    \(file "([^\n]*)" line (\d+)\)} $info -> before from n]
+                    && ![string match {*\n    (procedure *} $before] && [keyOf $from] ne ""} {
+                set file $from
+                set line $n
             }
             set key [keyOf $file]
             if {$key eq ""} {
@@ -526,6 +565,63 @@ proc ::tcldbg::checkError {n1 n2 op} {
     }
 }
 
+# File whose top-level code raised the error of `cmd`. Tcl compiles a sourced
+# file as a whole: the frame of its commands is gone when errorInfo is
+# written, and the innermost frame `d` is the `source` command that runs it.
+# "" when the error is elsewhere: that `source` command itself failed, or the
+# program's main file (checkError waits for the error to leave it).
+proc ::tcldbg::sourcedFile {d cmd} {
+    set text [dict get $d cmd]
+    if {![regexp {^\s*(?:::)?source\s} $text] || [string first $cmd $text] == 0
+            || [info script] eq $::tcldbg::script} {
+        return {}
+    }
+    return [info script]
+}
+
+# {line caught} of the command `cmd` in the top-level code of a file: caught
+# is 1 when the body of a `catch` / `try` holds it, 0 when none does, -1 when
+# unknown (not in the text, or both at different places: the line is then the
+# one that nothing protects).
+proc ::tcldbg::placeInFile {key file cmd} {
+    variable errPlace
+    set id $key,$cmd
+    if {[info exists errPlace($id)]} {
+        return $errPlace($id)
+    }
+    set text \n[join [linesOf $key $file] \n]
+    set procs [staticProcsOf $key $file]
+    set at 0
+    set known {}
+    set line 0
+    set from 0
+    while {[set i [string first $cmd $text $from]] > 0} {
+        incr line [regexp -all \n [string range $text $from $i-1]]
+        set from $i
+        # (Not the end of a longer word, nor a comment.)
+        set ok [expr {![string is wordchar [string index $text $i-1]]
+            && ![regexp {^\s*#} [string range $text [string last \n $text $i-1]+1 $i]]}]
+        foreach r $procs {
+            if {$line > [lindex $r 0] && $line <= [lindex $r 1]} {
+                set ok 0
+            }
+        }
+        if {$ok} {
+            set c [caughtAt $key $file $line $cmd]
+            if {!$at || (!$c && 0 ni $known)} {
+                set at $line
+            }
+            if {$c ni $known} {
+                lappend known $c
+            }
+        }
+        incr line [string equal [string index $text $i] \n]
+        incr from
+    }
+    set errPlace($id) [list $at [expr {[llength $known] == 1 ? [lindex $known 0] : -1}]]
+    return $errPlace($id)
+}
+
 # Compiles the procs that onErrorInfo runs before deciding to stop. Tcl
 # compiles a proc again after trace changes, and compiling sets errorLine to
 # 1 (see onErrorInfo): this keeps the line Tcl reports for errors the
@@ -545,6 +641,8 @@ proc ::tcldbg::warmErrors {} {
     closeBare a 0
     ownBgerror
     caughtAt {} {} 0 {}
+    sourcedFile {cmd {}} {}
+    placeInFile {} {} x
     uncaught 0 {{} {} 0} {}
     collectFrames 0 0
 }
