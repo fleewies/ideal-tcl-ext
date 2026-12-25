@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Debugger: the program no longer crashes with "Uncaught Errors" on, or while stepping, when a proc that deletes or defines itself again is running, as Itcl does when it loads (`catch {package require Itcl}`).
+- Debugger: "Uncaught Errors" no longer stops on errors that the top-level code of a sourced file or of a package catches; for an error it does not catch, the stop shows the line of that file instead of the `source` command.
+- Debugger: the program no longer crashes with some sets of breakpoints (a breakpoint outside procs and one in a proc that is running), nor when stepping over a call that reaches a proc with a breakpoint.
+- Language server: a file with the word `NaN` or with `[namespace path]` no longer removes the diagnostics, references and symbols of the whole workspace; a file whose analysis fails is skipped.
 - Debugger: a breakpoint in a TclOO constructor no longer slows the whole program (a loop took 500 times longer); a big class evaluated from its text loads up to 15 times faster when a breakpoint is outside procs.
 - Linter: braces in the comments of a braced block are counted, as Tcl does. An unbalanced one is reported (the script does not start), and a list that ends with `#00ff00 }` is no longer reported as unclosed. A stray `}` after a block closed too early is reported too.
 - SQL queries: in *Apply changes* and *Run and roll back* modes, the statements after a SELECT with more rows than `tcl.sqlite.maxRows` are run; they were skipped, and the ones before were committed.
