@@ -122,15 +122,6 @@ proc ::tclparse::CommentEnd {text i end} {
     }
 }
 
-# Braces in a comment line are not counted: returns the end of the comment line at i, or i + 1 if i is not one.
-proc ::tclparse::SkipCommentLine {text i end} {
-    set ls [expr {[string last \n $text $i] + 1}]
-    if {![string is space [string range $text $ls [expr {$i - 1}]]]} {
-        return [expr {$i + 1}]
-    }
-    return [CommentEnd $text $i $end]
-}
-
 proc ::tclparse::Command {text iVar end nested} {
     upvar 1 $iVar i
     set words {}
@@ -188,14 +179,14 @@ proc ::tclparse::Word {text iVar end nested} {
         set depth 1
         set j [expr {$i + 1}]
         set close -1
-        while {[regexp -start $j -indices {[{}\\#]} $text m]} {
+        # (Tcl counts the braces of comments too.)
+        while {[regexp -start $j -indices {[{}\\]} $text m]} {
             set m [lindex $m 0]
             if {$m >= $end} {
                 break
             }
             switch -- [string index $text $m] {
                 "\\" {set j [expr {$m + 2}]}
-                "#" {set j [SkipCommentLine $text $m $end]}
                 "\{" {incr depth; set j [expr {$m + 1}]}
                 "\}" {
                     incr depth -1

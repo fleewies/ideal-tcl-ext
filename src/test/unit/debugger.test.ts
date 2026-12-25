@@ -1884,6 +1884,95 @@ suite('Tcl debugger: breakpoints in TclOO classes (real tclsh)', function () {
     assert.deepStrictEqual([top.name, top.line], ['::Long <constructor>', line + 4]);
   });
 
+  /** Runs a script written for the test, with a breakpoint on each `;# BP` line; continues at every stop. */
+  const runThrough = async (name: string, text: string): Promise<string[]> => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tcl-oobp-'));
+    const file = path.join(dir, name);
+    fs.writeFileSync(file, text);
+    const stops: string[] = [];
+    try {
+      const line = marks(file).get('here')!;
+      let stop = nextStop();
+      await client.start({ program: file, interpreterPath: tclsh }, { [file]: [{ line }] });
+      while ((await stop) === 'breakpoint') {
+        await expectTop(file, line);
+        stops.push((await client.vars(0, 'Locals').catch(() => undefined))?.how?.value ?? '');
+        stop = nextStop();
+        await client.request('continue', { threadId: 1 });
+      }
+    } finally {
+      await client.request('disconnect', {}).catch(() => undefined);
+      fs.rmSync(dir, { recursive: true, force: true, maxRetries: 20, retryDelay: 100 });
+    }
+    return stops;
+  };
+
+  test('breakpoint in a constructor: hit however the object is created', async () => {
+    const stops = await runThrough('ways.tcl', [
+      'namespace eval g {',
+      '    namespace export *',
+      '    oo::class create S {',
+      '        constructor {how} {',
+      '            set ::seen $how ;# BP here',
+      '        }',
+      '        self method make {} { my new classmethod }',
+      '    }',
+      '}',
+      'namespace import g::*',
+      'S new import',
+      'interp alias {} al {} ::g::S new',
+      'al alias',
+      'S make',
+      'oo::class create Sub { superclass S; constructor {} { next subclass } }',
+      'Sub new',
+      'oo::class create M { mixin S }',
+      'M new mixin',
+      'oo::class create Late',
+      'oo::define Late superclass S',
+      'Late create ll late',
+      'rename Late Late2',
+      'Late2 new renamed',
+      'oo::copy S SC',
+      'SC new copy',
+      'after 1 {S new event; set done 1}; vwait done',
+      '',
+    ].join('\n'));
+    assert.deepStrictEqual(stops, ['import', 'alias', 'classmethod', 'subclass', 'mixin', 'late', 'renamed', 'copy', 'event']);
+  });
+
+  test('breakpoint in a constructor: the rest of the program runs at full speed', async () => {
+    await runThrough('speed.tcl', [
+      'oo::class create P {',
+      '    constructor {how} {',
+      '        set x $how ;# BP here',
+      '    }',
+      '}',
+      'proc loop {n} { for {set i 0} {$i < $n} {incr i} { string length $i } }',
+      'P new 1',
+      'set t0 [clock milliseconds]',
+      'loop 50000',
+      'puts "loop [expr {[clock milliseconds] - $t0}] ms"',
+      '',
+    ].join('\n'));
+    // About 10 ms; over 4 s when every command of the program was traced.
+    const ms = Number(/loop (\d+) ms/.exec(client.output('stdout'))?.[1]);
+    assert.ok(ms < 1000, `${ms} ms`);
+  });
+
+  test('breakpoint outside procs: a big class evaluated from its text loads fast', async () => {
+    const methods = Array.from({ length: 300 }, (_, i) => `    method m${i} {a} {\n        set x ${i}\n        return $a\n    }\n`).join('');
+    await runThrough('evaluated.tcl', [
+      `set text {oo::class create E {\n${methods}}}`,
+      'set t0 [clock milliseconds] ;# BP here',
+      'eval $text',
+      'puts "loaded in [expr {[clock milliseconds] - $t0}] ms"',
+      '',
+    ].join('\n'));
+    // About 0.5 s; 14 s when the class was parsed again for each method.
+    const ms = Number(/loaded in (\d+) ms/.exec(client.output('stdout'))?.[1]);
+    assert.ok(ms < 4000, `${ms} ms`);
+  });
+
   test('a big file of classes with a continued line loads fast, its last method stops at its line', async function () {
     this.timeout(60000);
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tcl-bigclass-'));

@@ -301,11 +301,12 @@ proc ::tcldbg::updateArm {} {
 
 # Line ranges {start end} of the proc and method bodies of a script, found
 # without running it: top-level `proc` commands, also inside `namespace eval`
-# bodies, and the methods of `oo::class create` / `oo::define` (not the
-# constructors and destructors: TclOO filters do not apply to them, see
-# "TclOO methods"). `methods`: 1 inside a class definition script, 2 inside
-# an object's. The ranges of the constructors, destructors and methods of
-# objects are added to scanGlobal: a proc that defines them holds their lines.
+# bodies, and the methods and constructors of `oo::class create` /
+# `oo::define` (not the destructors: neither TclOO filters nor the trace of
+# the class apply to them, see "TclOO methods"). `methods`: 1 inside a class
+# definition script, 2 inside an object's. The ranges of the destructors and
+# methods of objects are added to scanGlobal: a proc that defines them holds
+# their lines.
 proc ::tcldbg::scanProcs {text first {methods 0}} {
     set out {}
     set buf {}
@@ -339,18 +340,20 @@ proc ::tcldbg::scanProcs {text first {methods 0}} {
             scanBody $cmd $start scanProcs
         } elseif {$w0 in {namespace ::namespace} && [lindex $cmd 1] eq "eval" && $len >= 4} {
             lappend out {*}[scanBody $cmd $start scanProcs]
-        } elseif {$methods == 2 && $w0 eq "method" || $methods == 1 && $w0 in {constructor destructor}
+        } elseif {$methods == 2 && $w0 eq "method" || $methods == 1 && $w0 eq "destructor"
                 || $methods == 1 && $w0 eq "self" && $len > 2
                 || $w0 in {oo::objdefine ::oo::objdefine} && $len > 3
-                || $w0 in {oo::define ::oo::define} && [lindex $cmd 2] in {constructor destructor self}} {
+                || $w0 in {oo::define ::oo::define} && [lindex $cmd 2] in {destructor self}} {
             lappend ::tcldbg::scanGlobal [list $start $end]
         } elseif {$w0 in {oo::objdefine ::oo::objdefine} && $len == 3
                 || $methods == 1 && $w0 eq "self" && $len == 2} {
             scanBody $cmd $start scanProcs 2
-        } elseif {$w0 in {method ::oo::define::method} && $len == 4 && $methods} {
-            # A method in a class definition script.
+        } elseif {$w0 in {method ::oo::define::method} && $len == 4 && $methods
+                || $w0 eq "constructor" && $len == 3 && $methods == 1} {
+            # A method or constructor in a class definition script.
             lappend out [list $start $end]
-        } elseif {$w0 in {oo::define ::oo::define} && $len == 6 && [lindex $cmd 2] eq "method"} {
+        } elseif {$w0 in {oo::define ::oo::define} && ($len == 6 && [lindex $cmd 2] eq "method"
+                || $len == 5 && [lindex $cmd 2] eq "constructor")} {
             lappend out [list $start $end]
         } elseif {($w0 in {oo::define ::oo::define} && $len == 3)
                 || ($w0 in {oo::class ::oo::class} && [lindex $cmd 1] eq "create" && $len == 4)} {

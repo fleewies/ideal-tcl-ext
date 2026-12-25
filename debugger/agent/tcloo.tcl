@@ -13,7 +13,10 @@
 # (not in a trace callback), so it can do both cleanly; `next` keeps
 # `upvar`, `uplevel` and `info level` as without the filter. Methods are
 # found when they are defined, by a `leave` trace on ::oo::define::method.
-# Constructors, destructors and the methods of an object use the global trace.
+# A constructor runs inside a command of its class (`C new`, `C create`): the
+# class with a breakpoint in it, and those that inherit it, carry a step trace
+# as procs do (see syncCtors). Destructors and the methods of an object use
+# the global trace.
 
 # meths(<fileKey>): list of {start end classes method body} of the methods
 # defined in that file. bpMethod(<class>,<method>): the method holds a breakpoint.
@@ -21,14 +24,18 @@
 # methAt(<class|object>,<owner>,<method>): where the body of a method whose
 # frames have no file is (see methodAt); methBody(<method>,<body>): the same,
 # by its text. unplaced: methods defined by a text without a file.
+# ctorAt(<class>): {fileKey start end} of its constructor. ctorBp: the classes
+# with a breakpoint in it; ctorTraced: the classes that carry the step trace.
 # bpWide: a breakpoint is in a filter or an `unknown` method, which run for
 # calls of other names.
 namespace eval ::tcldbg {
-    foreach v {methAt methBody methMiss unplaced mapOf} {
+    foreach v {methAt methBody methMiss unplaced mapOf ctorAt} {
         variable $v
         array set $v {}
     }
     unset v
+    variable ctorBp {}
+    variable ctorTraced {}
     variable bpWide 0
     variable meths
     array set meths {}
@@ -66,6 +73,10 @@ proc ::tcldbg::onDefine {cmd args} {
     }
     set cls [lindex $defCtx end]
     set defCtx [lrange $defCtx 0 end-1]
+    if {[llength $::tcldbg::ctorBp]} {
+        # Its superclasses or mixins may have changed.
+        catch syncCtors
+    }
     if {[array size bpMethod] && $cls ne "" && [info object isa class $cls]} {
         # Its filters may have changed.
         armClass $cls
@@ -192,7 +203,75 @@ proc ::tcldbg::defineMethod {kind cmd} {
     }
     if {$kind eq "class" && $name ni {<constructor> <destructor>}} {
         addMethod $file $start $end $name $body
+    } elseif {$kind eq "class" && $name eq "<constructor>"} {
+        addCtor $file $start $end $owner
     }
+}
+
+# Records the constructor of a class, for its breakpoints.
+proc ::tcldbg::addCtor {file start end cls} {
+    set cls [namespace origin $cls]
+    set key [fileKey $file]
+    set ::tcldbg::ctorAt($cls) [list $key $start $end]
+    if {[hasBp $key $start $end] || $cls in $::tcldbg::ctorBp} {
+        syncCtors
+    }
+}
+
+# Puts the step trace on the classes whose constructor holds a breakpoint
+# and on those that inherit it (superclass, mixin), and removes it from the
+# others. Returns 1 when a class gained a breakpoint.
+proc ::tcldbg::syncCtors {} {
+    variable ctorAt
+    variable ctorBp
+    variable ctorTraced
+    set old $ctorBp
+    set ctorBp {}
+    foreach {cls at} [array get ctorAt] {
+        if {[hasBp {*}$at]} {
+            if {[info object isa object $cls] && [info object isa class $cls]} {
+                lappend ctorBp $cls
+            } else {
+                unset ctorAt($cls)
+            }
+        }
+    }
+    set want {}
+    if {[llength $ctorBp]} {
+        foreach cls [allClasses] {
+            foreach p [concat [info class superclasses $cls] [info class mixins $cls]] {
+                dict lappend heirs $p $cls
+            }
+        }
+        set todo $ctorBp
+        while {[llength $todo]} {
+            set todo [lassign $todo cls]
+            if {![dict exists $want $cls]} {
+                dict set want $cls 1
+                if {[info exists heirs] && [dict exists $heirs $cls]} {
+                    lappend todo {*}[dict get $heirs $cls]
+                }
+            }
+        }
+    }
+    set trace {enterstep ::tcldbg::stepProc}
+    foreach cls $ctorTraced {
+        if {![dict exists $want $cls]} {
+            catch {trace remove execution $cls {*}$trace}
+        }
+    }
+    set ctorTraced [dict keys $want]
+    foreach cls $ctorTraced {
+        if {$trace ni [trace info execution $cls]} {
+            trace add execution $cls {*}$trace
+        }
+    }
+    foreach cls $ctorBp {
+        if {$cls ni $old} {
+            return 1
+        }
+    }
+    return 0
 }
 
 # Records a class method defined at these lines, for its breakpoints.
@@ -234,6 +313,8 @@ proc ::tcldbg::placeMethod {key kind owner name body} {
     set ::tcldbg::methBody($name,$body) $at
     if {$kind eq "class" && $name ni {<constructor> <destructor>}} {
         addMethod $file [expr {[lindex $lines 0] + 1}] [expr {[lindex $lines end] + 1}] $name $body
+    } elseif {$kind eq "class" && $name eq "<constructor>"} {
+        addCtor $file [expr {[lindex $lines 0] + 1}] [expr {[lindex $lines end] + 1}] $owner
     }
     return 1
 }
@@ -451,6 +532,11 @@ proc ::tcldbg::onCopy {cmd code result op} {
                 syncMethod $key {*}$m
             }
         }
+        set from [uplevel 1 [list namespace origin [lindex $cmd 1]]]
+        if {[info exists ::tcldbg::ctorAt($from)]} {
+            set ::tcldbg::ctorAt($result) $::tcldbg::ctorAt($from)
+            syncCtors
+        }
     }
 }
 
@@ -646,6 +732,9 @@ proc ::tcldbg::refreshFile {key file} {
                 lappend added [lindex $m 3]
             }
         }
+    }
+    if {[syncCtors]} {
+        lappend added <constructor>
     }
     if {$resume eq ""} {
         # Configuration phase: the program has not started.

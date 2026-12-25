@@ -187,6 +187,20 @@ suite('Hot reload (real tclsh)', function () {
     assert.ok(r.errors.length >= 1);
   });
 
+  test('a definition that fails when it is applied: the ones before and after it are reloaded, the error names it', async () => {
+    await running();
+    edit('return "$m-$i"\n}', 'return "$m-$i-new"\n}\nnamespace eval nowhere {\n    proc bad {} {}\n}');
+    edit('return same', 'return changed');
+    edit('oo-v1', 'oo-v2');
+    edit('set g [Greeter new]', 'oo::class create Added {\n    method a {} {}\n    method b {} {}\n}\nset g [Greeter new]');
+    const r = await reload();
+    assert.deepStrictEqual(r.reloaded.map((x) => x.name), ['::greet', '::untouched', 'hello']);
+    assert.deepStrictEqual(r.errors.map((x) => `${x.line} ${x.name}`), ['20 ::Added', '9 ::nowhere::bad']);
+    assert.match(r.errors[1].message, /unknown namespace/);
+    assert.doesNotMatch(client.output('console'), /ancienne version/, 'there was no old version');
+    await waitFor(/hot v1-\d+-new oo-v2-\d+ changed/);
+  });
+
   test('breakpoints follow the proc when lines are inserted above it', async () => {
     // breakpoint on `set m "v1"` (line 5)
     await running({}, [{ line: 5 }]);

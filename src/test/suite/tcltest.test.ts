@@ -67,9 +67,9 @@ suite('tcltest in the Test Explorer (VS Code host)', function () {
       await tcl().update(key, undefined, vscode.ConfigurationTarget.Workspace);
     }
     if (!hadSettingsDir) {
-      fs.rmSync(settingsDir, { recursive: true, force: true });
+      fs.rmSync(settingsDir, { recursive: true, force: true, maxRetries: 20, retryDelay: 100 });
     }
-    fs.rmSync(tmp, { recursive: true, force: true });
+    fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 20, retryDelay: 100 });
   });
 
   /** Restricts the tree to one file and waits until the controller shows exactly that file. */

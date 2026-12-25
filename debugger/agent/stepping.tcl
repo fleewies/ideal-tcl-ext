@@ -157,15 +157,51 @@ proc ::tcldbg::methodChain {top lvl} {
 # of the line is searched a few lines up too, with its continuation lines
 # joined and runs of white space taken as one space.
 proc ::tcldbg::scriptLine {bcmd cmd line {exact 1}} {
+    variable flatOf
+    variable bracedOf
     set first [regsub -all {\s+} [string trim [lindex [split $cmd \n] 0]] " "]
     if {$first eq "" || $line < 1} {
         return -1
     }
     # (Cheap test first: the parsing below runs a few Tcl commands per
-    # character.)
-    if {[string first $first [regsub -all {\s+} [regsub -all {\\\n} $bcmd " "] " "]] < 0} {
+    # character. Both are kept: a class definition is searched once per
+    # method.)
+    if {![info exists flatOf($bcmd)]} {
+        if {[array size flatOf] > 100} {
+            array unset flatOf
+            array unset bracedOf
+        }
+        set flatOf($bcmd) [regsub -all {\s+} [regsub -all {\\\n} $bcmd " "] " "]
+    }
+    if {[string first $first $flatOf($bcmd)] < 0} {
         return -1
     }
+    if {![info exists bracedOf($bcmd)]} {
+        set bracedOf($bcmd) [bracedWords $bcmd]
+    }
+    foreach word $bracedOf($bcmd) {
+        lassign $word off lines
+        set nl [llength $lines]
+        for {set k [expr {$line - 1}]} {$k >= 0 && $k >= ($exact ? $line - 1 : $line - 9)} {incr k -1} {
+            if {$k >= $nl} {
+                continue
+            }
+            set text [lindex $lines $k]
+            for {set m [expr {$k + 1}]} {$m < $nl && [regexp {(^|[^\\])(\\\\)*\\$} $text]} {incr m} {
+                set text "[string range $text 0 end-1] [lindex $lines $m]"
+            }
+            if {[string first $first [regsub -all {\s+} $text " "]] >= 0} {
+                return [expr {$off + $line - 1}]
+            }
+        }
+    }
+    return -1
+}
+
+# The braced words of a command, but its first word: a list of {<lines before
+# the word> <list of its lines>}.
+proc ::tcldbg::bracedWords {bcmd} {
+    set out {}
     set n [string length $bcmd]
     set i 0
     set w 0
@@ -193,25 +229,12 @@ proc ::tcldbg::scriptLine {bcmd cmd line {exact 1}} {
             break
         }
         if {$c eq "\{" && $w > 0} {
-            set lines [split [string range $bcmd $i+1 $end-1] \n]
-            set nl [llength $lines]
-            for {set k [expr {$line - 1}]} {$k >= 0 && $k >= ($exact ? $line - 1 : $line - 9)} {incr k -1} {
-                if {$k >= $nl} {
-                    continue
-                }
-                set text [lindex $lines $k]
-                for {set m [expr {$k + 1}]} {$m < $nl && [regexp {(^|[^\\])(\\\\)*\\$} $text]} {incr m} {
-                    set text "[string range $text 0 end-1] [lindex $lines $m]"
-                }
-                if {[string first $first [regsub -all {\s+} $text " "]] >= 0} {
-                    return [expr {[regexp -all \n [string range $bcmd 0 $i]] + $line - 1}]
-                }
-            }
+            lappend out [list [regexp -all \n [string range $bcmd 0 $i]] [split [string range $bcmd $i+1 $end-1] \n]]
         }
         incr w
         set i [expr {$end + 1}]
     }
-    return -1
+    return $out
 }
 
 # Location {file line depth} of the command of eval frame i (absolute

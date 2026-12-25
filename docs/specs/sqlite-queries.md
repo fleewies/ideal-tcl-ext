@@ -206,8 +206,9 @@ export function runQuery(tclsh: string, req: RunRequest, opts?: RunOptions): Pro
    set starts when `$row(*)` differs from the current set's columns. Columns of the same name (`SELECT a.id, b.id`)
    keep their own values (write trace on `row`). Values: NULL → JSON `null`; every
    other value → JSON string (integers and reals as Tcl prints them, blobs as their bytes in the string).
-   After `maxRows` rows in total, stop (`break`); `truncated` is true only when at least one more row
-   existed (exactly `maxRows` rows is not truncated).
+   After `maxRows` rows in total, `readonly` mode stops (`break`); `rollback` and `commit` run the script to its
+   end without keeping more rows, so that no statement is left out. `truncated` is true only when at least one
+   more row existed (exactly `maxRows` rows is not truncated).
 5. Modes:
    - `readonly`: run as is on the read-only connection. A write fails with SQLite's own message
      (`attempt to write a readonly database`).

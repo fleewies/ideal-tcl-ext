@@ -42,8 +42,8 @@ requests meanwhile).
   the extension directory. Hard limit of **10 s** (`tcl/packages` shows `error` "timeout: ...") per package: the process is then killed and the package is
   reported as failed. `exit` called by a package only ends the child.
 - The auto_path of the child is its default one plus: the folders of `tcl.packages.autoPath` (relative paths are
-  relative to the first workspace folder; `${workspaceFolder}` is replaced), the workspace folders and their `lib`
-  sub-folder. These folders are also added to the `tcl::tm` path.
+  relative to the first workspace folder; `${workspaceFolder}` is replaced) and, when `tcl.packages.introspect` is `true`,
+  the workspace folders and their `lib` sub-folder. These folders are also added to the `tcl::tm` path.
 - The child creates a fresh interpreter, takes the list of all commands (recursively through `namespace children`),
   runs `package require`, takes the list again, and describes every **new** command. Commands of the package are
   therefore the difference, wherever they are created (global, `::pkg::`, ...). `package require Tk` in the child
@@ -114,7 +114,7 @@ Used when introspection is disabled, failed (timeout, error, no matching interpr
 
 | Setting | Default | Meaning |
 |---|---|---|
-| `tcl.packages.introspect` | `true` | Run packages in a child process. `false`: static analysis only |
+| `tcl.packages.introspect` | `"installed"` | Which packages run in a child process. `"installed"`: all but those found in a workspace folder (outside `tcl.packages.autoPath`), which get the static analysis; the child does not get the workspace folders in its auto_path. `true`: all. `false`: none, static analysis only |
 | `tcl.packages.autoPath` | `[]` | Extra folders for `auto_path` (child process and lookup) |
 
 - Introspection runs only after workspace indexing is finished, never blocks the server, and a package that fails is

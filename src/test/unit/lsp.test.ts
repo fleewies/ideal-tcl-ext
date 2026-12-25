@@ -273,11 +273,24 @@ suite('Tcl language server', function () {
     client.conn.notify('textDocument/didClose', { textDocument: { uri: uriOf('crlf.tcl') } });
   });
 
-  test('braces in comment lines are not counted', async () => {
-    client.open('proc f {} {\n    # if {$x} {\n    # ) ]\n    set a {#ff0000}\n}\nf\n', 'comments.tcl');
-    await client.waitFor(() => !!client.diagnosticsOf('comments.tcl'));
-    assert.deepStrictEqual(client.diagnosticsOf('comments.tcl'), []);
-    client.conn.notify('textDocument/didClose', { textDocument: { uri: uriOf('comments.tcl') } });
+  test('braces in the comments of a block count, as in Tcl', async () => {
+    const check = async (name: string, text: string): Promise<string[]> => {
+      client.open(text, name);
+      await client.waitFor(() => !!client.diagnosticsOf(name));
+      const d = client.diagnosticsOf(name)!.map((x) => `${x.range.start.line}:${x.range.start.character} ${x.message}`);
+      client.conn.notify('textDocument/didClose', { textDocument: { uri: uriOf(name) } });
+      return d;
+    };
+    // Tcl: missing close-brace
+    assert.deepStrictEqual(await check('comment1.tcl', 'proc f {} {\n    # if {$x} {\n    set a 1\n}\nf\n'), [
+      '0:10 missing close-brace',
+      '1:14 unbalanced brace in a comment: Tcl counts the braces of comments inside a braced block',
+    ]);
+    // Tcl: invalid command name "}"
+    assert.deepStrictEqual(await check('comment2.tcl', 'proc f {} {\n    # }\n    set a 1\n}\nf\n'),
+      ['3:0 unmatched close-brace: the block above ends earlier (Tcl counts the braces of comments)']);
+    assert.deepStrictEqual(await check('comment3.tcl',
+      '# if {$x} {\nproc f {} {\n    # if {$x} { a } ) ]\n    # \\{\n    set a {#ff0000}\n}\nf\nset colors {\n    #ff0000\n    #00ff00 }\n'), []);
   });
 
   test('tdom commands are known', async () => {

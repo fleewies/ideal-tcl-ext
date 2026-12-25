@@ -109,6 +109,8 @@ breakpoints are picked up within milliseconds thanks to an `interp limit` callba
 ### Limitations
 
 - Code built at run time (`eval $script`, `uplevel` of a string) cannot be stepped.
+- A breakpoint outside procs, methods and constructors (top-level code, destructors, class methods, methods of one
+  object) makes the debugger trace the whole program, which then runs much slower.
 - A blocking command (`gets stdin`, `after 5000`, `exec`) cannot be paused until it returns.
 - A `catch` in generated code is not seen, so *Uncaught Errors* may stop on an error that is caught.
 - Hot reload skips top-level code, `namespace eval` bodies, precompiled files, Itcl, and files the program has not

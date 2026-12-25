@@ -2,7 +2,7 @@
   "name": "vscode-tcl-tk",
   "displayName": "Tcl/Tk",
   "description": "Tcl/Tk 8.6 language support: syntax highlighting (with embedded SQLite SQL), snippets, run commands, a debugger and a language server (outline, go to definition, references, completion, hover, diagnostics).",
-  "version": "0.6.0-b20",
+  "version": "0.6.0-b21",
   "publisher": "fleewies",
   "license": "UNLICENSED",
   "private": true,
@@ -533,9 +533,22 @@
           "description": "Maximum number of workspace files indexed by the language server."
         },
         "tcl.packages.introspect": {
-          "type": "boolean",
-          "default": true,
-          "description": "Analyze the packages required by the workspace by loading each one in a separate tclsh process (10 s limit, no terminal) to learn its commands, sub-commands and options. false: read the package sources only (static analysis). Loading a package runs its code."
+          "type": [
+            "string",
+            "boolean"
+          ],
+          "enum": [
+            "installed",
+            true,
+            false
+          ],
+          "enumDescriptions": [
+            "Load the installed packages and those of tcl.packages.autoPath; read the sources of the other packages of the workspace without running them.",
+            "Load every package, those of the workspace too.",
+            "Load no package: read their sources only (binary packages give nothing)."
+          ],
+          "default": "installed",
+          "description": "Analyze the packages required by the workspace by loading each one in a separate tclsh process (10 s limit, no terminal) to learn its commands, sub-commands and options. Loading a package runs its code, and its binary commands are called with an invalid argument to read their sub-commands from the error message (not those named exit, delete, write...)."
         },
         "tcl.packages.autoPath": {
           "type": "array",

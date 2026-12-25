@@ -51,7 +51,7 @@ suite('Extension contributions', () => {
       await ls.update(key, undefined, vscode.ConfigurationTarget.Workspace);
     }
     if (!hadSettingsDir) {
-      fs.rmSync(settingsDir, { recursive: true, force: true });
+      fs.rmSync(settingsDir, { recursive: true, force: true, maxRetries: 20, retryDelay: 100 });
     }
   });
 
@@ -79,7 +79,7 @@ suite('Extension contributions', () => {
     assert.deepStrictEqual(withoutMachineSettings(readSettings()), {
       unknownCommands: true, argumentCount: true, ignoredCommands: [], maxFiles: 5000,
       lintEnable: true, lintEngine: 'auto', nagelfarPath: '', lintDebounce: 500, lintIgnore: [],
-      packagesIntrospect: true, packagesAutoPath: [], hoverManualVersion: '8.6',
+      packagesIntrospect: 'installed', packagesAutoPath: [], hoverManualVersion: '8.6',
     });
     const ls = vscode.workspace.getConfiguration('tcl.languageServer');
     await ls.update('diagnostics.unknownCommands', false, vscode.ConfigurationTarget.Workspace);
@@ -89,7 +89,7 @@ suite('Extension contributions', () => {
       assert.deepStrictEqual(withoutMachineSettings(readSettings()), {
         unknownCommands: false, argumentCount: true, ignoredCommands: ['my*'], maxFiles: 10,
         lintEnable: true, lintEngine: 'auto', nagelfarPath: '', lintDebounce: 500, lintIgnore: [],
-        packagesIntrospect: true, packagesAutoPath: [], hoverManualVersion: '8.6',
+        packagesIntrospect: 'installed', packagesAutoPath: [], hoverManualVersion: '8.6',
       });
     } finally {
       await ls.update('diagnostics.unknownCommands', undefined, vscode.ConfigurationTarget.Workspace);

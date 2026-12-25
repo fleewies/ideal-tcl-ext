@@ -766,6 +766,25 @@ suite('SQLite: runQuery', function () {
     assert.strictEqual(r3.truncated, true);
   });
 
+  for (const mode of ['commit', 'rollback'] as const) {
+    test(`maxRows in ${mode} mode: the statements after a truncated SELECT run too`, async () => {
+      const db = path.join(path.dirname(template), `truncated-${mode}.db`);
+      fs.copyFileSync(template, db);
+      try {
+        const r = await ok(run(req(db,
+          "INSERT INTO users(name) VALUES ('t1'); SELECT id FROM users ORDER BY id; INSERT INTO users(name) VALUES ('t2'); DELETE FROM users WHERE id = 1",
+          { mode, maxRows: 2 })));
+        assert.deepStrictEqual(r.results, [{ columns: ['id'], rows: [['1'], ['2']] }]);
+        assert.strictEqual(r.truncated, true);
+        assert.strictEqual(r.changes, 3);
+        const after = await ok(run(req(db, "SELECT count(*) AS n FROM users WHERE name IN ('t1', 't2') UNION ALL SELECT count(*) FROM users WHERE id = 1")));
+        assert.deepStrictEqual(after.results[0].rows, mode === 'commit' ? [['2'], ['0']] : [['0'], ['1']]);
+      } finally {
+        fs.rmSync(db, { force: true });
+      }
+    });
+  }
+
   test('maxRows counts the rows of all result sets', async () => {
     const r = await ok(run(req(template, 'SELECT id AS a FROM users ORDER BY id; SELECT id AS b FROM users ORDER BY id', { maxRows: 4 })));
     assert.strictEqual(r.truncated, true);
