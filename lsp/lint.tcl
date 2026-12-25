@@ -294,7 +294,7 @@ proc ::tcllsp::lint::Reads {str base} {
     variable PF
     foreach {m g1 g2 g3} [regexp -all -inline \
         {\$(?:\{([^\}\[\]]+)\}|([A-Za-z0-9_]+(?:::[A-Za-z0-9_]+)*)|(::[A-Za-z0-9_:]+))} $str] {
-        set n [expr {$g1 ne "" ? $g1 : $g2}]
+        set n $g1$g2
         if {$g3 ne "" || [dict exists $Def $n]} {
             continue
         }

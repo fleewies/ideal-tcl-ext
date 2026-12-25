@@ -312,6 +312,15 @@ proc ::tclparse::Subst {text m end subsVar} {
     return [expr {$k + 1}]
 }
 
+# Text of a word without substitution, `default` for the others. (`expr` is
+# not used to choose: it reads the result as a number, and fails on "NaN".)
+proc ::tclparse::Literal {w {default ""}} {
+    if {[dict get $w literal]} {
+        return [dict get $w value]
+    }
+    return $default
+}
+
 proc ::tclparse::LiteralValue {raw subs} {
     if {[llength $subs] || [regexp {\$[A-Za-z0-9_:\{]} $raw]} {
         return {0 {}}

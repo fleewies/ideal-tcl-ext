@@ -454,7 +454,7 @@ proc ::tcllsp::WalkCommand {text cmd ctx} {
     set val {}
     foreach w $words {
         lappend lit [dict get $w literal]
-        lappend val [expr {[dict get $w literal] ? [dict get $w value] : ""}]
+        lappend val [::tclparse::Literal $w]
     }
     if {$n >= 3} {
         Callbacks $text [string trimleft $name :] $words $val $lit $ctx
@@ -465,7 +465,7 @@ proc ::tcllsp::WalkCommand {text cmd ctx} {
             if {$n == 4 && [lindex $lit 1]} {
                 set pname [lindex $val 1]
                 set qname [Qualify $ns $pname]
-                set argspec [expr {[lindex $lit 2] ? [lindex $val 2] : ""}]
+                set argspec [lindex $val 2]
                 set nw [lindex $words 1]
                 lappend A(procs) [dict create qname $qname kind proc name $pname args $argspec \
                     start [dict get $cmd start] end [dict get $cmd end] \
@@ -499,7 +499,7 @@ proc ::tcllsp::WalkCommand {text cmd ctx} {
                     }
                 }
                 path {
-                    if {[lindex $lit 2]} {
+                    if {$n > 2 && [lindex $lit 2]} {
                         catch {
                             foreach p [lindex $val 2] {
                                 lappend A(imports) [list $ns [Qualify $ns $p]::*]
@@ -701,7 +701,7 @@ proc ::tcllsp::WalkCommand {text cmd ctx} {
             if {$n == 4 && [lindex $lit 1]} {
                 set qname [Qualify $ns [lindex $val 1]]
                 set cname [NsOf $qname]
-                set argspec [expr {[lindex $lit 2] ? [lindex $val 2] : ""}]
+                set argspec [lindex $val 2]
                 set sub [dict create ns [NsOf $cname] proc $qname class $cname memberclass $cname]
                 AddBody $qname method $cmd [lindex $words 1] [lindex $words 3] $cname
                 set children [Body $text [lindex $words 3] $ctx $sub [ArgNames $argspec]]
@@ -891,7 +891,7 @@ proc ::tcllsp::ClassDefCommand {text words cmd cname ctx itcl {mode {}}} {
             if {$n >= 3 && [dict get $nw literal]} {
                 set mname [dict get $nw value]
                 set aw [lindex $words 2]
-                set argspec [expr {[dict get $aw literal] ? [dict get $aw value] : ""}]
+                set argspec [::tclparse::Literal $aw]
                 set kind [expr {$w0v eq "proc" ? "proc" : "method"}]
                 set qname ${cname}::$mname
                 if {$mode eq ""} {
@@ -921,7 +921,7 @@ proc ::tcllsp::ClassDefCommand {text words cmd cname ctx itcl {mode {}}} {
                 XSym ${cname}::[dict get $nw value] 6 $nw
                 set target {}
                 foreach w [lrange $words 2 end] {
-                    lappend target [expr {[dict get $w literal] ? [dict get $w value] : "..."}]
+                    lappend target [::tclparse::Literal $w "..."]
                 }
                 set detail [string trim "[expr {$mode eq "self" ? "self " : ""}]forward [join $target]"]
                 return [list [Symbol [dict get $nw value] 6 $cmd $nw $detail]]
@@ -945,7 +945,7 @@ proc ::tcllsp::ClassDefCommand {text words cmd cname ctx itcl {mode {}}} {
         constructor {
             if {$n >= 3} {
                 set aw [lindex $words 1]
-                set argspec [expr {[dict get $aw literal] ? [dict get $aw value] : ""}]
+                set argspec [::tclparse::Literal $aw]
                 AddBody ${cname}::constructor constructor $cmd $w0 [lindex $words end] $cname
                 set children [Body $text [lindex $words end] $ctx $sub [ArgNames $argspec]]
                 return [list [Symbol constructor 9 $cmd $w0 $argspec $children]]

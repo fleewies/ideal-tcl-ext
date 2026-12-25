@@ -70,7 +70,10 @@ proc ::tcllsp::HierClassName {name ns cname} {
 }
 
 proc ::tcllsp::HierGet {d k} {
-    expr {[dict exists $d $k] ? [dict get $d $k] : {}}
+    if {[dict exists $d $k]} {
+        return [dict get $d $k]
+    }
+    return {}
 }
 
 proc ::tcllsp::HierBodies {key} {
