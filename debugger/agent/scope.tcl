@@ -32,9 +32,82 @@
 #   (another step trace is on) or outside any callback (start, event loop).
 # - Bytecode compiled before a trace is turned on runs its commands again
 #   from their text: they show up in an eval frame (see step).
+# - A step trace removed by its own callback crashes Tcl when a step trace
+#   started after it is on (a proc with a breakpoint, called while the global
+#   trace is on): Tcl looks for the next trace after the removed one. So a
+#   step callback never removes a step trace itself: see dropTrace.
 
 proc ::tcldbg::armer {} {
     yield
+}
+
+# Removes a step trace. Inside a step callback, an `enter` trace on the
+# traced command does it (lateDrop): Tcl runs it once all the step callbacks
+# of the command are over, before the command itself.
+proc ::tcldbg::dropTrace {name callback} {
+    variable late
+    variable lateDrops
+    for {set lvl [info level]} {$lvl > 0} {incr lvl -1} {
+        set words [info level $lvl]
+        if {[lindex $words 0] ni {::tcldbg::step ::tcldbg::stepProc}} {
+            continue
+        }
+        set cmd [lindex $words 1]
+        if {$late ne "" && [lindex $late 0] ne $cmd} {
+            # (Its command never ran.)
+            catch {trace remove execution [lindex $late 1] enter [lindex $late 2]}
+            set late {}
+        }
+        if {$late eq ""} {
+            if {[catch {
+                uplevel #[expr {$lvl - 1}] [list namespace which -command [lindex $cmd 0]]
+            } on] || $on eq ""} {
+                break
+            }
+            set late [list $cmd $on [list ::tcldbg::lateDrop $lvl]]
+            trace add execution $on enter [lindex $late 2]
+        }
+        dict set lateDrops [list $name $callback] 1
+        return
+    }
+    dropNow $name $callback
+}
+
+proc ::tcldbg::dropNow {name callback} {
+    catch {trace remove execution $name enterstep $callback}
+    if {$name eq "::tcldbg::armer"} {
+        # Removing the trace also ends its running step trace.
+        catch {::tcldbg::armedCo}
+    }
+}
+
+# Adds a step trace, or keeps the one that dropTrace is about to remove.
+# 1 when it is a new one.
+proc ::tcldbg::keepTrace {name callback} {
+    variable lateDrops
+    if {[dict exists $lateDrops [list $name $callback]]} {
+        dict unset lateDrops [list $name $callback]
+        return 0
+    }
+    trace add execution $name enterstep $callback
+    return 1
+}
+
+proc ::tcldbg::lateDrop {lvl cmd op} {
+    variable late
+    variable lateDrops
+    # (The agent may run the same command before its callback is over.)
+    if {[info level] != $lvl || $cmd ne [lindex $late 0]} {
+        return
+    }
+    lassign $late - on callback
+    set late {}
+    set drops $lateDrops
+    set lateDrops {}
+    trace remove execution $on enter $callback
+    foreach t [dict keys $drops] {
+        dropNow {*}$t
+    }
 }
 
 proc ::tcldbg::arm {} {
@@ -45,8 +118,9 @@ proc ::tcldbg::arm {} {
     if {$::tcldbg::limited} {
         ::tcldbg::timeslice 0
     }
-    trace add execution ::tcldbg::armer enterstep ::tcldbg::step
-    coroutine ::tcldbg::armedCo ::tcldbg::armer
+    if {[keepTrace ::tcldbg::armer ::tcldbg::step]} {
+        coroutine ::tcldbg::armedCo ::tcldbg::armer
+    }
     warmErrors
 }
 
@@ -60,9 +134,7 @@ proc ::tcldbg::disarm {{reset 1}} {
     if {$::tcldbg::limited} {
         ::tcldbg::timeslice 1
     }
-    # Removing the trace also ends its running step trace.
-    trace remove execution ::tcldbg::armer enterstep ::tcldbg::step
-    catch {::tcldbg::armedCo}
+    dropTrace ::tcldbg::armer ::tcldbg::step
     # Disarming inside a step callback, with no other trace on, leaves Tcl
     # compiling without inlining (about 10 times slower) until a step trace
     # starts and ends outside a callback: calling a proc with a breakpoint
@@ -413,16 +485,15 @@ proc ::tcldbg::syncProc {key start end name} {
     set traced 0
     foreach t [trace info execution $name] {
         if {[lindex $t 1] eq "::tcldbg::stepProc"} {
-            set traced 1
+            set traced [expr {![dict exists $::tcldbg::lateDrops [list $name ::tcldbg::stepProc]]}]
         }
     }
     set want [hasBp $key $start $end]
     if {$want && !$traced} {
-        trace add execution $name enterstep ::tcldbg::stepProc
-        return 1
+        return [keepTrace $name ::tcldbg::stepProc]
     }
     if {!$want && $traced} {
-        trace remove execution $name enterstep ::tcldbg::stepProc
+        dropTrace $name ::tcldbg::stepProc
     }
     return 0
 }
@@ -451,6 +522,7 @@ proc ::tcldbg::precompiled {file} {
 
 proc ::tcldbg::onProc {cmd code result op} {
     variable procs
+    variable alive
     if {$::tcldbg::hotSkip} {
         return
     }
@@ -458,6 +530,16 @@ proc ::tcldbg::onProc {cmd code result op} {
         set name [uplevel 1 [list namespace which -command [lindex $cmd 1]]]
     }]} {
         return
+    }
+    # A name that Tcl has looked up keeps the command it names: without it,
+    # [info frame] crashes in a proc that deletes or defines itself again
+    # while it runs, as Itcl does when it loads. (A copy, never used
+    # otherwise; the previous definition may still run.)
+    if {$name ne ""} {
+        set ref [format %s $name]
+        namespace which -command $ref
+        set alive($name) [list $ref {*}[expr {[info exists alive($name)]
+            ? [lrange $alive($name) 0 0] : ""}]]
     }
     # The frame of the `proc` command: the first frame below this callback
     # that is not the agent's (the global trace's frames may sit in between).
