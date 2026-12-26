@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Coverage: *Tcl: Run with Coverage* runs the program 60 to 200 times faster than before when it has loops, and reads files with very long blocks quickly. Lines in the methods of an Itcl `public` / `private` block and in tcltest bodies are now covered.
+- Coverage: *Tcl: Run with Coverage* runs the program 30 to 200 times faster than before when it has loops, and reads files with very long blocks quickly. Lines in the methods of an Itcl `public` / `private` block and in tcltest bodies are now covered.
 - Debugger: the program no longer crashes with "Uncaught Errors" on, or while stepping, when a proc that deletes or defines itself again is running, as Itcl does when it loads (`catch {package require Itcl}`).
 - Debugger: "Uncaught Errors" no longer stops on errors that the top-level code of a sourced file or of a package catches; for an error it does not catch, the stop shows the line of that file instead of the `source` command.
 - Debugger: the program no longer crashes with some sets of breakpoints (a breakpoint outside procs and one in a proc that is running), nor when stepping over a call that reaches a proc with a breakpoint.

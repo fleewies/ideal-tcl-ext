@@ -71,8 +71,9 @@ New module `debugger/agent/coverage.tcl`, sourced last in the "Modules" list of 
 
 - A run without `coverage` is unchanged: the module only defines procs. `bench-debugger.tcl` (if present) must
   give the same timings within noise.
-- A marker costs about 0.1 µs: a script takes about its normal time, a loop of very small commands up to 7 times more. Add the reading of the user's files (about 0.3 s for 10,000
-  lines of code), in proportion to their size.
+- A marker costs about 0.1 µs: a script takes about its normal time, a loop of very small commands up
+  to 7 times more. Add the reading of the user's files, in proportion to their size (about 0.3 s for 10,000 lines
+  of code).
 
 ## 5. Out of scope
 
