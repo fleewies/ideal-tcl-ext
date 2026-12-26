@@ -80,6 +80,9 @@ proc ::tcldbg::capture {category ch cmd handle args} {
             } else {
                 set text [encoding convertfrom $enc $data]
             }
+            if {$::tcldbg::covOn} {
+                set text [covClean $text]
+            }
             set links {}
             if {[string match {*line*} $text] && [catch {traceLinks $text} links]} {
                 set links {}

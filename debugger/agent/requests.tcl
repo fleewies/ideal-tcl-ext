@@ -321,6 +321,10 @@ proc ::tcldbg::onInterp {cmd code result op} {
             catch {interp limit $result commands -value {}}
             catch {interp limit $result time -seconds {} -milliseconds {}}
         }
+        if {$::tcldbg::covOn} {
+            # (A proc copied there with its markers, see coverage.tcl.)
+            catch {interp eval $result {namespace eval ::tcldbg {}}}
+        }
         sqlWatch $result
     }
 }
