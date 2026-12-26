@@ -9,21 +9,25 @@ New module `debugger/agent/coverage.tcl`, sourced last in the "Modules" list of 
 
 - Coverage mode is switched on by the adapter request `coverage <outfile>` (sent during the configuration phase,
   before `run`). Without that request the module does nothing: no trace, no variable, no cost.
-- When on, after calibration the agent adds one `enterstep` execution trace (a coroutine `covArmer`, same technique
-  as `arm` in `scope.tcl`) whose callback `::tcldbg::covStep` reads the frame of the traced command and records
-  `(file, line)`. The program never stops: breakpoints, stepping, pause, exception filters are not used in a
+- When on, the agent replaces `source`: for a file of the user, it loads a copy of the text with a marker,
+  `::set ::tcldbg::covHit(<file id>,<line>) 1;`, before the first command that starts on each line. Markers are
+  compiled by Tcl and no trace is used, so the program runs at nearly its normal speed. They add no line: line numbers
+  do not change. The copy is a temporary file, deleted as soon as Tcl has read it (or at the end of the program for
+  a file loaded several times); `[info script]` is the user's file, and error traces and the program's output are
+  cleaned of markers. The program never stops: breakpoints, stepping, pause, exception filters are not used in a
   coverage run.
 - A file is recorded when `keyOf` says it is the user's code: Tcl / Tk library files, the agent's own files, files
   outside `userCodeFolders` (just my code) and files matching `skipFiles` are excluded.
-- Executable lines are found statically when the result is written: for each recorded file, the lines where a
-  command starts, at top level and inside the bodies of `proc`, `if` / `elseif` / `else`, `while`, `for`,
-  `foreach`, `lmap`, `catch`, `try` (`on`, `trap`, `finally`), `switch` (also the braced form), `namespace eval`,
-  `dict for|map|with`, `time`, `oo::class create`, `oo::define`, `method`, `constructor`, `destructor`,
-  `itcl::class`, itcl `body`, and the commands in `[...]` substitutions (`set x [dict map ...]`). Comment lines, blank lines, continuation lines of a command and lines holding only
-  `}` / `} else {` are not executable. A line that ran but was not found statically is added to the executable
-  lines (so `executed` is always a subset of `executable`).
-- Frames without a file (the body of `dict for`, `time`, a TclOO constructor / destructor, an itcl method) are
-  located through the enclosing script or through the definition read in the file.
+- Executable lines are the lines that have a marker. Commands are marked at top level, in `[...]` substitutions
+  (also in the expressions of `if`, `while`, `for`, `expr`) and inside the braced bodies of `proc`, `if` / `elseif` /
+  `else`, `while`, `for`, `foreach`, `lmap`, `catch`, `try` (`on`, `trap`, `finally`), `switch` (also the braced
+  form), `namespace eval`, `dict for|map|with|update`, `time`, `eval`, `uplevel`, `apply`, `oo::class create`,
+  `oo::define`, `oo::objdefine`, `method`, `constructor`, `destructor`, `self`, `itcl::class` (with `public` /
+  `protected` / `private`), `itcl::body`, tcltest `test`, SQLite `db eval` / `db transaction`, and of the user's procs
+  that only use a parameter as the script of `uplevel`. Comment lines, blank lines, continuation lines of a
+  command and lines holding only `}` / `} else {` are not executable.
+- Any other braced word may be data, where a marker would change the program: it is left as it is, and the lines
+  in it are neither executed nor executable.
 - The result is written when the program ends (the `exit` trace, so also on `exit` and on error), as UTF-8 JSON
   to `<outfile>`:
 
@@ -67,10 +71,12 @@ New module `debugger/agent/coverage.tcl`, sourced last in the "Modules" list of 
 
 - A run without `coverage` is unchanged: the module only defines procs. `bench-debugger.tcl` (if present) must
   give the same timings within noise.
-- Coverage runs are slower (one callback per command): acceptable.
+- A marker costs about 0.1 µs: a script takes about its normal time, a loop of very small commands up to 7 times more. Add the reading of the user's files (about 0.3 s for 10,000
+  lines of code), in proportion to their size.
 
 ## 5. Out of scope
 
 Branch / condition coverage, lines of scripts built at runtime (`eval` of a string, `uplevel` of a string,
-`proc` defined by `eval`), merging several runs, remote / Windows path case differences beyond what `fileKey`
-already does.
+`proc` defined by `eval`, bodies in quotes), scripts given to `after`, `bind` or `-command` on several lines, code that
+is read with `open` and evaluated, child interpreters, merging several runs, remote / Windows path case differences beyond what `fileKey`
+already does. The program can see the markers in `info body`, and the temporary file in `info frame`.

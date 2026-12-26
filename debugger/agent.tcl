@@ -361,13 +361,13 @@ proc ::tcldbg::start {argv} {
     sqlWatch {}
     trace add execution exit enter ::tcldbg::onExit
     calibrate
-    foreach c {::source ::open} {
-        trace add execution $c enter ::tcldbg::onRead
-    }
     if {$::tcldbg::covFile ne ""} {
         # Coverage run (see agent/coverage.tcl): no breakpoints, no stops.
         covStart
     } else {
+        foreach c {::source ::open} {
+            trace add execution $c enter ::tcldbg::onRead
+        }
         trace add execution ::proc leave ::tcldbg::onProc
         foreach c {::oo::define ::oo::objdefine} {
             trace add execution $c {enter leave} ::tcldbg::onDefine
@@ -388,6 +388,9 @@ proc ::tcldbg::start {argv} {
         set i [string last "\n    invoked from within\n\"source " $info]
         if {$i >= 0} {
             set info [string range $info 0 $i-1]
+        }
+        if {$::tcldbg::covOn} {
+            set info [covClean $info]
         }
         puts stderr $info
         exit 1

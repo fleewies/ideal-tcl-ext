@@ -315,31 +315,80 @@ suite('Coverage collection (spec section 1, real tclsh)', function () {
     assert.strictEqual(client.exitCode(), 0);
   });
 
-  test('coverage mode on: the trace exists and records while the program runs', async () => {
+  test('coverage mode on: lines are recorded while the program runs, without an execution trace', async () => {
     const program = fixture('cov/probe.tcl');
     await cover(program);
     const out = client.output('stdout');
-    assert.match(out, /trace=1/);
+    assert.match(out, /on=1 trace=0/);
     const hits = [...out.matchAll(/hits=(\d+)/g)].map((m) => Number(m[1]));
     assert.strictEqual(hits.length, 2);
     assert.ok(hits[1] > hits[0], `the hit count must grow (${hits.join(' -> ')})`);
   });
 
-  test('coverage mode off: no trace, no recorded line, no file', async () => {
+  /** The standard output of `program` without the debugger. */
+  const plainOutput = (program: string): string =>
+    spawnSync(tclsh!, [program], { encoding: 'utf8', cwd: path.dirname(program) }).stdout.replace(/\r\n/g, '\n');
+
+  test('the markers do not change the program: same output, error traces and [info script] as without coverage', async () => {
+    const program = fixture('cov/behavior/main.tcl');
+    const expected = plainOutput(program);
+    assert.match(expected, /row 2/, 'the fixture runs to its end');
+    const result = await cover(program);
+    assert.strictEqual(client.output('stdout').replace(/\r\n/g, '\n'), expected);
+    assert.match(client.output('stderr'), /\(procedure "fails" line 4\)[^]*main\.tcl" line 156\)/);
+    assert.doesNotMatch(client.output('stderr') + client.output('stdout'), /tcldbg|tclcoverage/);
+    const e = entryOf(result, program);
+    // `source` of a file with a BOM and a Ctrl-Z, bodies of a proc that calls uplevel, apply, self method,
+    // objdefine, eval, db eval, tcltest; braced data is not code.
+    expectLines(e, [6, 24, 51, 52, 59, 78, 89, 102, 115, 141, 149, 151, 154], [], [32, 33, 35, 36, 62, 63]);
+    assert.deepStrictEqual(entryOf(result, fixture('cov/behavior/bad.tcl')).executed, [2, 3, 4, 5, 7]);
+  });
+
+  test('itcl: the markers do not change the program; methods with a protection level and itcl::body are covered', async function () {
+    if (!hasItcl(tclsh!)) {
+      this.skip();
+    }
+    const program = fixture('cov/behavior/itcl.tcl');
+    const result = await cover(program);
+    assert.strictEqual(client.output('stdout').replace(/\r\n/g, '\n'), plainOutput(program));
+    expectLines(entryOf(result, program), [10, 11, 14, 18, 23, 27, 30, 34], [], [42]);
+  });
+
+  test('a long loop runs at nearly its normal speed', async () => {
+    const program = fixture('cov/loop.tcl');
+    const start = Date.now();
+    const e = entryOf(await cover(program), program);
+    // (With one callback per command it took more than 10 s.)
+    assert.ok(Date.now() - start < 5000, `${Date.now() - start} ms`);
+    expectLines(e, [2, 3, 4, 5, 6, 8, 10], [], [7, 9]);
+  });
+
+  test('a file with a very long block is read in a time in proportion to its size', async () => {
+    const program = path.join(dir, 'data.tcl');
+    const rows = Array.from({ length: 16000 }, (_, i) => `    key${i} {value number ${i}}`);
+    fs.writeFileSync(program, `set data {\n${rows.join('\n')}\n}\nputs [llength $data]\n`);
+    const start = Date.now();
+    const e = entryOf(await cover(program), program);
+    // (It took 10 s when the block was checked again at each line.)
+    assert.ok(Date.now() - start < 5000, `${Date.now() - start} ms`);
+    assert.deepStrictEqual(e.executable, [1, 16003]);
+  });
+
+  test('coverage mode off: no recorded line, no file', async () => {
     const program = fixture('cov/probe.tcl');
     await client.start({ program, interpreterPath: tclsh, cwd: path.dirname(program) });
     await client.event('terminated');
     const out = client.output('stdout');
-    assert.match(out, /trace=0/);
+    assert.match(out, /on=0/);
     assert.deepStrictEqual([...out.matchAll(/hits=(\d+)/g)].map((m) => m[1]), ['0', '0']);
     assert.deepStrictEqual(fs.readdirSync(dir), []);
   });
 
-  test('coverage: true without a coverageFile is an ordinary run: nothing is traced', async () => {
+  test('coverage: true without a coverageFile is an ordinary run: nothing is recorded', async () => {
     const program = fixture('cov/probe.tcl');
     await client.start({ program, interpreterPath: tclsh, cwd: path.dirname(program), coverage: true });
     await client.event('terminated');
-    assert.match(client.output('stdout'), /trace=0/);
+    assert.match(client.output('stdout'), /on=0/);
   });
 });
 
