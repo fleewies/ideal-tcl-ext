@@ -1,8 +1,5 @@
 // Breakpoints and Step Over / Step Out together, breakpoints on lines without a command, encoding of the script.
 import * as assert from 'assert';
-import * as fs from 'fs';
-import * as os from 'os';
-import * as path from 'path';
 import type { DebugProtocol } from '@vscode/debugprotocol';
 import { breakpointLine } from '../../debugger/breakpointLine';
 import { Client, fixture, resolveInterpreter } from './dapClient';
@@ -124,9 +121,7 @@ suite('Encoding of the script', function () {
   });
 
   test('uncaught error in a proc with accents: stops at its line', async () => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tcl-enc-'));
-    const program = path.join(dir, 'main.tcl');
-    fs.writeFileSync(program, 'proc f {} {\n    set é 1\n    error "raté à 100 €"\n}\nset x 1\nf\n');
+    const program = fixture('accents_error.tcl');
     const client = new Client();
     try {
       const stopped = client.event<DebugProtocol.StoppedEvent>('stopped');
@@ -135,7 +130,6 @@ suite('Encoding of the script', function () {
       assert.strictEqual((await client.top())[0].line, 3);
     } finally {
       client.session.dispose();
-      fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
     }
   });
 });
