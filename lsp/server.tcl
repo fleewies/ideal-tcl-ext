@@ -1211,7 +1211,7 @@ proc ::tcllsp::Handle {msg} {
         # A response to a request of ours: none are sent.
         return
     }
-    if {[catch {
+    set code [catch {
         switch -- $method {
             initialize {set result [Initialize $params]}
             initialized {LoadRuntimeCommands; StartIndexing}
@@ -1294,7 +1294,12 @@ proc ::tcllsp::Handle {msg} {
                 return
             }
         }
-    } err opts]} {
+    } err opts]
+    if {$code == 2} {
+        # `return` above: an unknown method, already answered.
+        return
+    }
+    if {$code} {
         Log "$method failed: $err\n[dict get $opts -errorinfo]"
         if {$isRequest} {
             RespondError $id -32603 $err

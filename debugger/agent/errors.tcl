@@ -48,7 +48,7 @@ proc ::tcldbg::linesOf {key file} {
     if {![info exists fileLines($key)]} {
         set fileLines($key) {}
         catch {
-            set f [open $file r]
+            set f [openSource $file]
             try {
                 set fileLines($key) [split [read $f] \n]
             } finally {

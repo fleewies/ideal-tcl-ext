@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Debugger: Step Over and Step Out stop at the breakpoints of the functions they run, also on the last line of the function, then go on step by step; a breakpoint was skipped after leaving a function, or stopped twice.
+- Debugger: a breakpoint on a blank line, a comment, a closing brace or after the end of the file moves to the nearest command of the same proc; it was shown as valid and never reached.
+- Run and Debug: scripts are read as UTF-8, as VS Code saves them, so that accents are right whatever the encoding of the system (setting `tcl.run.encoding`; files loaded with `source` are read as the program says).
+- Run File: the script runs in the workspace folder, as when debugging; it ran in its own folder. `tcl.run.inFileDir` runs and debugs it in its own folder.
+- Debugger: an internal variable of the debugger is no longer in the global variables.
+- Language server: it goes on after a request that it does not know.
 - Debugger: the program no longer crashes with "Uncaught Errors" on, or while stepping, when a proc that deletes or defines itself again is running, as Itcl does when it loads (`catch {package require Itcl}`).
 - Debugger: "Uncaught Errors" no longer stops on errors that the top-level code of a sourced file or of a package catches; for an error it does not catch, the stop shows the line of that file instead of the `source` command.
 - Debugger: the program no longer crashes with some sets of breakpoints (a breakpoint outside procs and one in a proc that is running), nor when stepping over a call that reaches a proc with a breakpoint.

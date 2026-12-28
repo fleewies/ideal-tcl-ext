@@ -2,7 +2,7 @@
 import * as path from 'path';
 import * as vscode from 'vscode';
 import type { DebugProtocol } from '@vscode/debugprotocol';
-import { getInterpreter, reportMissingInterpreter } from '../run';
+import { defaultCwd, getInterpreter, reportMissingInterpreter } from '../run';
 import { TclDebugSession } from './session';
 import { registerTkInspector } from './tkInspector';
 import {
@@ -83,7 +83,10 @@ class ConfigurationProvider implements vscode.DebugConfigurationProvider {
       config.interpreterPath = interpreter;
     }
     if (!config.cwd) {
-      config.cwd = folder?.uri.fsPath ?? path.dirname(String(config.program));
+      config.cwd = defaultCwd(folder, String(config.program));
+    }
+    if (!config.sourceEncoding) {
+      config.sourceEncoding = vscode.workspace.getConfiguration('tcl', folder?.uri).get<string>('run.encoding', 'utf-8');
     }
     if (!config.userCodeFolders && vscode.workspace.workspaceFolders?.length) {
       config.userCodeFolders = vscode.workspace.workspaceFolders.map((f) => f.uri.fsPath);

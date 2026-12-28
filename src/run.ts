@@ -26,6 +26,12 @@ export async function reportMissingInterpreter(kind: InterpreterKind): Promise<v
   }
 }
 
+/** Working directory of a script, the same to run and to debug it. */
+export function defaultCwd(folder: vscode.WorkspaceFolder | undefined, file: string): string {
+  const inFileDir = vscode.workspace.getConfiguration('tcl', folder?.uri).get<boolean>('run.inFileDir', false);
+  return folder && !inFileDir ? folder.uri.fsPath : path.dirname(file);
+}
+
 /**
  * On Windows wish is a GUI program: as a task process, VS Code never sees it
  * exit. tclsh (a console program) then runs it through a small launcher that
@@ -67,14 +73,16 @@ export async function runFile(kind: InterpreterKind, uri?: vscode.Uri, scriptArg
 
   const file = target.fsPath;
   const args = scriptArgs ?? cfg.get<string[]>('run.args', []);
-  const [command, commandArgs] = taskCommand(kind, interpreter, [file, ...args]);
+  // tclsh reads the script in the system encoding by default; VS Code saves it in UTF-8.
+  const encoding = cfg.get<string>('run.encoding', 'utf-8') === 'system' ? [] : ['-encoding', 'utf-8'];
+  const [command, commandArgs] = taskCommand(kind, interpreter, [...encoding, file, ...args]);
   const folder = vscode.workspace.getWorkspaceFolder(target);
   const task = new vscode.Task(
     { type: TASK_TYPE, kind, file },
     folder ?? vscode.TaskScope.Workspace,
     `${kind} ${path.basename(file)}`,
     'Tcl',
-    new vscode.ProcessExecution(command, commandArgs, { cwd: path.dirname(file) }),
+    new vscode.ProcessExecution(command, commandArgs, { cwd: defaultCwd(folder, file) }),
     [],
   );
   task.presentationOptions = { reveal: vscode.TaskRevealKind.Always, clear: true };

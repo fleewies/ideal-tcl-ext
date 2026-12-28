@@ -2,7 +2,7 @@
   "name": "vscode-tcl-tk",
   "displayName": "Tcl/Tk",
   "description": "Tcl/Tk 8.6 language support: syntax highlighting (with embedded SQLite SQL), snippets, run commands, a debugger and a language server (outline, go to definition, references, completion, hover, diagnostics).",
-  "version": "0.6.0-b22",
+  "version": "0.6.0-b24",
   "publisher": "fleewies",
   "license": "UNLICENSED",
   "private": true,
@@ -503,6 +503,18 @@
           "default": [],
           "description": "Arguments passed to the script (argv)."
         },
+        "tcl.run.encoding": {
+          "type": "string",
+          "enum": ["utf-8", "system"],
+          "default": "utf-8",
+          "enumDescriptions": ["UTF-8, as VS Code saves files.", "The encoding of the system, as tclsh does by itself."],
+          "markdownDescription": "How the script that is run or debugged is read. The files it loads with `source` are read as the program says (`source -encoding utf-8 file`), or in the encoding of the system."
+        },
+        "tcl.run.inFileDir": {
+          "type": "boolean",
+          "default": false,
+          "description": "Run and debug a script in its own folder instead of the workspace folder. \"cwd\" in launch.json has priority."
+        },
         "tcl.languageServer.enabled": {
           "type": "boolean",
           "default": true,
@@ -683,7 +695,7 @@
               },
               "cwd": {
                 "type": "string",
-                "description": "Working directory. Default: the workspace folder.",
+                "description": "Working directory. Default: the workspace folder (see tcl.run.inFileDir).",
                 "default": "${workspaceFolder}"
               },
               "env": {
@@ -740,6 +752,11 @@
                 ],
                 "default": "internalConsole",
                 "description": "Where the program's input (stdin) and output go."
+              },
+              "sourceEncoding": {
+                "type": "string",
+                "enum": ["utf-8", "system"],
+                "description": "How the script is read. Default: the tcl.run.encoding setting."
               },
               "skipFiles": {
                 "type": "array",

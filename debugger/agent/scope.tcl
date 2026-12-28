@@ -45,8 +45,17 @@ proc ::tcldbg::armer {} {
 # traced command does it (lateDrop): Tcl runs it once all the step callbacks
 # of the command are over, before the command itself.
 proc ::tcldbg::dropTrace {name callback} {
-    variable late
     variable lateDrops
+    if {[lateCommand]} {
+        dict set lateDrops [list $name $callback] 1
+        return
+    }
+    dropNow $name $callback
+}
+
+# Inside a step callback: 1, and `late` is set until the traced command runs.
+proc ::tcldbg::lateCommand {} {
+    variable late
     for {set lvl [info level]} {$lvl > 0} {incr lvl -1} {
         set words [info level $lvl]
         if {[lindex $words 0] ni {::tcldbg::step ::tcldbg::stepProc}} {
@@ -67,10 +76,9 @@ proc ::tcldbg::dropTrace {name callback} {
             set late [list $cmd $on [list ::tcldbg::lateDrop $lvl]]
             trace add execution $on enter [lindex $late 2]
         }
-        dict set lateDrops [list $name $callback] 1
-        return
+        return 1
     }
-    dropNow $name $callback
+    return 0
 }
 
 proc ::tcldbg::dropNow {name callback} {
@@ -452,7 +460,7 @@ proc ::tcldbg::staticProcsOf {key file} {
         set staticProcs($key) {}
         set ::tcldbg::scanGlobal {}
         catch {
-            set f [open $file r]
+            set f [openSource $file]
             try {
                 set staticProcs($key) [scanProcs [read $f] 1]
             } finally {

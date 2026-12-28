@@ -139,6 +139,8 @@ silence others, add patterns to `tcl.languageServer.ignoredCommands` (`tablelist
 | `tcl.wishPath` | `""` | Path to `wish`, auto-detected when empty |
 | `tcl.run.saveBeforeRun` | `true` | Save the file before running it |
 | `tcl.run.args` | `[]` | Script arguments (`argv`) |
+| `tcl.run.encoding` | `"utf-8"` | How the script run or debugged is read; `"system"`: as tclsh does by itself |
+| `tcl.run.inFileDir` | `false` | Run and debug a script in its own folder instead of the workspace folder |
 | `tcl.debug.hotReload` | `true` | Reload changed procs on save while debugging |
 | `tcl.mainScript` | `""` | Main script started by the *▷ Tcl* button (default `main.tcl`) |
 | `tcl.debug.skipFiles` | `[]` | Files not stepped into by the debugger (glob patterns) |

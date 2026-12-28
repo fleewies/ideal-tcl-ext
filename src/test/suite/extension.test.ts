@@ -61,6 +61,24 @@ suite('Tcl/Tk extension', () => {
     }
   });
 
+  test('Tcl: Run File: the workspace folder, or the folder of the script; read as UTF-8', async () => {
+    const cfg = vscode.workspace.getConfiguration('tcl');
+    const out = path.join(os.tmpdir(), `vscode-tcl-cwd-${Date.now()}.txt`);
+    const uri = vscode.Uri.file(path.join(fixtures, 'debug', 'run_context.tcl'));
+    await cfg.update('run.args', [out], vscode.ConfigurationTarget.Global);
+    try {
+      assert.strictEqual(await vscode.commands.executeCommand<number>('tcl.runFile', uri), 0);
+      assert.strictEqual(fs.readFileSync(out, 'utf8').trim(), 'fixtures 1');
+      await cfg.update('run.inFileDir', true, vscode.ConfigurationTarget.Global);
+      assert.strictEqual(await vscode.commands.executeCommand<number>('tcl.runFile', uri), 0);
+      assert.strictEqual(fs.readFileSync(out, 'utf8').trim(), 'debug 1');
+    } finally {
+      await cfg.update('run.args', undefined, vscode.ConfigurationTarget.Global);
+      await cfg.update('run.inFileDir', undefined, vscode.ConfigurationTarget.Global);
+      fs.rmSync(out, { force: true });
+    }
+  });
+
   test('Tcl: Run File works with spaces in the script path and in arguments', async () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tcl run dir '));
     const script = path.join(dir, 'hello world.tcl');
