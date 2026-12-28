@@ -441,6 +441,16 @@ proc ::tcldbg::step {cmd op {extra 0}} {
     if {$::tcldbg::light} {
         return
     }
+    if {!$extra && $::tcldbg::again ne ""} {
+        # The global trace, turned on by a stop in a proc trace, also gets
+        # the command stopped on, when another proc trace follows (see the
+        # end of this proc): it has been seen. `late` is empty once it runs.
+        set seen [expr {$::tcldbg::late ne "" && $cmd eq $::tcldbg::again}]
+        set ::tcldbg::again {}
+        if {$seen} {
+            return
+        }
+    }
     # Continue: a package loads without the global trace (see skipPackage).
     if {$::tcldbg::mode eq "run" && ([string match {package require *} $cmd]
             || [string match {::package require *} $cmd]) && [skipPackage $extra]} {
@@ -530,7 +540,8 @@ proc ::tcldbg::step {cmd op {extra 0}} {
         return
     }
     if {$::tcldbg::ooDepth && !$extra && $::tcldbg::mode eq "run"
-            && [expr {[info level] - 1}] > [lindex $::tcldbg::ooLevels end]} {
+            && [expr {[info level] - 1}] > [lindex $::tcldbg::ooLevels end]
+            && ![info exists ::tcldbg::bp($key,$line)]} {
         # Code that a method with a breakpoint calls (see skipDeeper).
         skipDeeper [expr {[lindex $::tcldbg::ooLevels end] + 1}]
         return
@@ -549,11 +560,17 @@ proc ::tcldbg::step {cmd op {extra 0}} {
         # The program's command that library code may run under (see
         # skipLibrary).
         set ::tcldbg::lastUser [list $cmd $lvl]
-        if {$extra && [llength $::tcldbg::skip]} {
+        if {$extra && [llength $::tcldbg::skip]
+                && !($lvl > $::tcldbg::stepLevel && $::tcldbg::mode in {next stepOut})} {
             # A proc trace is on (see skipLibrary): trace everything again.
+            # Not inside the call being stepped over: the proc trace is
+            # enough for its breakpoints, and the skip ends with the call.
             arm
         }
-        if {!$extra && $lvl > $::tcldbg::stepLevel && $::tcldbg::mode in {next stepOut}} {
+        if {!$extra && $lvl > $::tcldbg::stepLevel && $::tcldbg::mode in {next stepOut}
+                && ![info exists ::tcldbg::bp($key,$line)]} {
+            # (Not on a breakpoint line, which may be the first command of
+            # the call: the proc trace does not run for this command.)
             # Inside the call being stepped over (see skipDeeper). A method
             # with a breakpoint that the call reaches (ooEnter) has its own
             # commands traced, for its breakpoints, and the calls it makes
@@ -656,6 +673,9 @@ proc ::tcldbg::step {cmd op {extra 0}} {
         set ::tcldbg::nextMethod [methodChain [expr {[info frame] + $::tcldbg::frameOff($extra)}] $lvl]
         set ::tcldbg::stepCtx [frameCtx]
         stop $reason [tracedFrame] $lvl $depth
+        if {$extra && $::tcldbg::armed && [lateCommand]} {
+            set ::tcldbg::again $cmd
+        }
         # The command runs after the stop: library code it runs can be
         # skipped by the next step.
         set ::tcldbg::lastUser [list $cmd $lvl]

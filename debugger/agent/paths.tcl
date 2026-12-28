@@ -204,3 +204,22 @@ proc ::tcldbg::captureOutput {} {
         }
     }
 }
+
+# Opens a file of the program to read its text as `source` does: the main
+# script in scriptEnc, a file sourced with -encoding in that one, the others
+# in the system encoding.
+proc ::tcldbg::openSource {file} {
+    variable srcEnc
+    set key [fileKey $file]
+    set enc {}
+    if {[info exists srcEnc($key)]} {
+        set enc $srcEnc($key)
+    } elseif {$key eq [fileKey $::tcldbg::script]} {
+        set enc $::tcldbg::scriptEnc
+    }
+    set f [open $file r]
+    if {$enc ne ""} {
+        chan configure $f -encoding $enc
+    }
+    return $f
+}

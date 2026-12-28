@@ -46,12 +46,14 @@ suite('Dynamic breakpoints (dev)', function () {
       assert.ok(Number(await client.eval(expr)) > 0);
     });
     test(`breakpoint elsewhere at launch, then added: ${name}`, async () => {
+      // (After the end of the file: goes to its last command, and never stops there.)
+      const elsewhere = { line: 2000, condition: '0' };
       const file = fixture(fx);
       const prog = fx === 'dyn_src_lib.tcl' ? fixture('dyn_src.tcl') : file;
-      await client.start({ program: prog, interpreterPath: tclsh }, { [file]: [{ line: 2000 }] });
+      await client.start({ program: prog, interpreterPath: tclsh }, { [file]: [elsewhere] });
       await wait(400);
       const stopped = client.event<DebugProtocol.StoppedEvent>('stopped', 5000);
-      await bps(file, [{ line: 2000 }, { line }]);
+      await bps(file, [elsewhere, { line }]);
       assert.strictEqual((await stopped).body.reason, 'breakpoint');
     });
     test(`conditional added while running: ${name}`, async () => {

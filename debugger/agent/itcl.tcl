@@ -101,7 +101,7 @@ proc ::tcldbg::scanItclFile {key file} {
     variable itclScanned
     set text {}
     catch {
-        set f [open $file r]
+        set f [openSource $file]
         try {
             set text [read $f]
         } finally {

@@ -222,9 +222,7 @@ suite('Tcl language server: protocol, workspace and settings', function () {
     s.conn.notify('textDocument/didClose', { textDocument: { uri } });
   });
 
-  // Only the last message of its server: after an unknown method the server
-  // stops reading its input (see the PR notes), so nothing is sent after it.
-  test('an unknown request gets error -32601', async () => {
+  test('an unknown request gets error -32601, and the server goes on', async () => {
     const s = start();
     await s.init(dir);
     await assert.rejects(s.conn.request('textDocument/formatting', {}), (e: unknown) => {
@@ -233,6 +231,8 @@ suite('Tcl language server: protocol, workspace and settings', function () {
       assert.match(e.message, /method not found: textDocument\/formatting/);
       return true;
     });
+    s.conn.notify('$/unknownNotification', {});
+    assert.ok(Array.isArray(await s.symbols('')));
   });
 
   test('a request that fails inside the server gets error -32603', async () => {

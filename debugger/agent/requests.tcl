@@ -86,6 +86,10 @@ proc ::tcldbg::handle {line} {
                 resetLibrary
                 set body null
             }
+            sourceenc {
+                set ::tcldbg::scriptEnc [lindex $args 0]
+                set body null
+            }
             coverage {
                 set ::tcldbg::covFile [file normalize [lindex $args 0]]
                 set body null

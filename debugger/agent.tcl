@@ -124,6 +124,11 @@ namespace eval ::tcldbg {
     variable agentKeys {}
     variable agentTails {}
     variable script {}
+    # Encoding of the main script ("": the system encoding), and of the files
+    # that the program sources with an encoding: srcEnc(<fileKey>).
+    variable scriptEnc utf-8
+    variable srcEnc
+    array set srcEnc {}
     variable scriptKey {}
     # Run state: mode is run, stepIn, next, stepOut, pause or entry.
     variable mode run
@@ -191,6 +196,8 @@ namespace eval ::tcldbg {
     # to be removed, and those traces {<name> <callback>} (dropTrace).
     variable late {}
     variable lateDrops {}
+    # The command of the last stop in a proc trace (see step).
+    variable again {}
     # alive(<proc>): names that keep its command (see onProc).
     variable alive
     array set alive {}
@@ -238,6 +245,8 @@ namespace eval ::tcldbg {
     array set frameOff {0 -3 1 -5}
     # limited: 1 when the parent interpreter calls onLimit (see "Command limit").
     variable limited $::tcldbgChild
+    # (Not a variable of the program: the Globals scope would show it.)
+    unset ::tcldbgChild
     # polling: 1 while poll reads requests (onLimit can run inside poll).
     variable polling 0
     # procAt(<qualified name>): {fileKey file start end} of a user proc.
@@ -319,7 +328,12 @@ proc ::tcldbg::onExit {cmd op} {
 
 proc ::tcldbg::main {} {
     variable script
-    uplevel #0 [list source $script]
+    variable scriptEnc
+    if {$scriptEnc eq ""} {
+        uplevel #0 [list source $script]
+    } else {
+        uplevel #0 [list source -encoding $scriptEnc $script]
+    }
     # Run Tk's event loop until the main window is closed (the agent exits
     # when main returns).
     if {[info commands ::winfo] ne "" && [winfo exists .]} {

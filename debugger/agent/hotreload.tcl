@@ -250,6 +250,9 @@ proc ::tcldbg::onRead {cmd op} {
         lassign $cmd name file
         if {[string match *source $name]} {
             set file [lindex $cmd end]
+            if {[llength $cmd] == 4} {
+                set ::tcldbg::srcEnc([fileKey $file]) [lindex $cmd 2]
+            }
         } elseif {[string tolower [file extension $file]] ni {.tcl .tk .tm .itcl .itk .test}} {
             return
         }
@@ -334,9 +337,10 @@ proc ::tcldbg::sourceDefs {todo file} {
     set hotOn 1
     resetLibrary
     try {
+        chan configure $ch -encoding utf-8
         puts $ch [join $out \n]
         close $ch
-        set rc [catch {uplevel #0 [list source $tmp]} serr opts]
+        set rc [catch {uplevel #0 [list source -encoding utf-8 $tmp]} serr opts]
     } finally {
         catch {close $ch}
         catch {file delete $tmp}
@@ -362,7 +366,7 @@ proc ::tcldbg::hotReload {file} {
         return [jobj reloaded r {[]} unchanged n 0 errors r {[]}]
     }
     if {[catch {
-        set f [open $file r]
+        set f [openSource $file]
         try {
             set text [read $f]
         } finally {

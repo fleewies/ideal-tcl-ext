@@ -4,8 +4,20 @@
 import type { DebugProtocol } from '@vscode/debugprotocol';
 import * as fs from 'fs';
 import * as path from 'path';
+import { breakpointLine } from './breakpointLine';
 import { AgentConnection, AgentEvent, tclQuote } from './agent';
 import { InterpreterKind, resolveInterpreter } from '../interpreter';
+
+/** The breakpoints, those on lines without a command moved to a line that has one. */
+function onCodeLines(file: string, bps: DebugProtocol.SourceBreakpoint[]): DebugProtocol.SourceBreakpoint[] {
+  let lines: string[];
+  try {
+    lines = fs.readFileSync(file, 'utf8').split(/\r?\n/);
+  } catch {
+    return bps;
+  }
+  return bps.map((b) => ({ ...b, line: breakpointLine(lines, b.line) }));
+}
 
 export interface TclLaunchArguments extends DebugProtocol.LaunchRequestArguments {
   program: string;
@@ -39,6 +51,8 @@ export interface TclLaunchArguments extends DebugProtocol.LaunchRequestArguments
    * at full speed and are not stepped into, like library code.
    */
   skipFiles?: string[];
+  /** How the main script is read (default utf-8). */
+  sourceEncoding?: 'utf-8' | 'system';
 }
 
 /** Details of the error the program stopped on (stopped event of the agent). */
@@ -384,6 +398,9 @@ export class TclDebugSession {
       const folders = [path.dirname(program), ...(args.userCodeFolders?.length ? args.userCodeFolders : [args.cwd ?? path.dirname(program)])];
       await this.agent.request('userdirs', folders.map((f) => path.resolve(args.cwd ?? path.dirname(program), f)));
     }
+    if (args.sourceEncoding === 'system') {
+      await this.agent.request('sourceenc', '');
+    }
     if (args.skipFiles?.length) {
       await this.agent.request('skipfiles', args.skipFiles);
     }
@@ -655,11 +672,12 @@ export class TclDebugSession {
 
   private async setBreakpoints(req: DebugProtocol.Request, args: DebugProtocol.SetBreakpointsArguments): Promise<void> {
     const file = args.source.path;
-    const bps: DebugProtocol.SourceBreakpoint[] = args.breakpoints ?? (args.lines ?? []).map((line) => ({ line }));
+    let bps: DebugProtocol.SourceBreakpoint[] = args.breakpoints ?? (args.lines ?? []).map((line) => ({ line }));
     if (!file) {
       this.respond(req, { breakpoints: bps.map(() => ({ verified: false })) });
       return;
     }
+    bps = onCodeLines(file, bps);
     this.breakpoints.set(file, bps);
     this.noteBreakpointText(file, bps);
     if (this.agent?.running && !this.coverageRun) {
